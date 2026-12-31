@@ -217,6 +217,9 @@ func (s *Server) routes() []route {
 		{"DELETE /api/v1/databases/{server}/databases/{database}", sessionAuth, func(_ http.ResponseWriter, r *http.Request) (any, error) {
 			return ok(c.DropDatabase(r.Context(), r.PathValue("server"), r.PathValue("database")))
 		}},
+		{"GET /api/v1/databases/{server}/passwords", sessionAuth, func(_ http.ResponseWriter, r *http.Request) (any, error) {
+			return c.DatabasePasswords(r.PathValue("server"))
+		}},
 		{"GET /api/v1/databases/{server}/databases/{database}/url", sessionAuth, func(_ http.ResponseWriter, r *http.Request) (any, error) {
 			url, err := c.DatabaseURL(r.PathValue("server"), r.PathValue("database"))
 			return map[string]string{"url": url}, err

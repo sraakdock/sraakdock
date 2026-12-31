@@ -84,6 +84,12 @@ function ServerDetails({ server }: { server: Server }) {
     const close = () => setDialog(null)
     const path = `/databases/${server.name}`
     const dropUser = useAction((user: string) => api('DELETE', `${path}/users/${user}`))
+    // Fetched with the page, so that copying works on the first click.
+    const passwords = useQuery({
+        queryKey: ['database-passwords', server.name],
+        queryFn: () => api<Record<string, string>>('GET', `${path}/passwords`),
+        gcTime: 0,
+    })
     return (
         <>
             <div className="flex flex-wrap items-center justify-between gap-2">
@@ -97,34 +103,45 @@ function ServerDetails({ server }: { server: Server }) {
                 </span>
             </div>
 
+            {passwords.error && <Alert>{passwords.error.message}</Alert>}
             <Section icon="database" title={t('Databases')} action={<Button kind="secondary" icon="plus" disabled={!server.ready} onClick={() => setDialog({ kind: 'database' })}>{t('New database')}</Button>}>
                 {server.databases.length === 0 ? <p className="text-xs opacity-60">{t('None yet.')}</p> : (
-                    <ul className="divide-y divide-base-300">
-                        {server.databases.map((d) => (
-                            <li key={d.name} className="flex items-center gap-2 py-1.5">
-                                <span className="min-w-0 flex-1">
-                                    <span className="block truncate font-mono text-sm">{d.name}</span>
-                                    <span className="flex items-center gap-1 truncate text-xs opacity-60"><Icon name="user" />{d.owner}</span>
-                                </span>
-                                <Button kind="secondary" icon="plugs-connected" onClick={() => setDialog({ kind: 'connect', database: d.name })}>{t('Connect')}</Button>
-                                <Button kind="ghost" icon="trash" aria-label={`${t('Delete')} ${d.name}`} disabled={!server.ready} onClick={() => setDialog({ kind: 'drop', database: d.name })} />
-                            </li>
-                        ))}
-                    </ul>
+                    <div className="overflow-x-auto"><table className="table table-sm">
+                        <thead><tr><th>{t('Database')}</th><th>{t('User name')}</th><th>{t('Password')}</th><th /></tr></thead>
+                        <tbody>
+                            {server.databases.map((d) => (
+                                <tr key={d.name}>
+                                    <td><Copyable value={d.name} label={t('Database')} /></td>
+                                    <td><Copyable value={d.owner} label={t('User name')} /></td>
+                                    <td><Password value={passwords.data?.[d.owner]} user={d.owner} /></td>
+                                    <td className="text-right">
+                                        <Button kind="ghost" icon="plugs-connected" onClick={() => setDialog({ kind: 'connect', database: d.name })}>{t('Connect')}</Button>
+                                        <Button kind="ghost" icon="trash" aria-label={`${t('Delete')} ${d.name}`} disabled={!server.ready} onClick={() => setDialog({ kind: 'drop', database: d.name })} />
+                                    </td>
+                                </tr>
+                            ))}
+                        </tbody>
+                    </table></div>
                 )}
             </Section>
 
             <Section icon="users" title={t('Users')} action={<Button kind="secondary" icon="user-plus" disabled={!server.ready} onClick={() => setDialog({ kind: 'user' })}>{t('New user')}</Button>}>
                 {server.users.length === 0 ? <p className="text-xs opacity-60">{t('None yet.')}</p> : (
-                    <ul className="flex flex-wrap gap-2">
-                        {server.users.map((u) => (
-                            <li key={u} className="flex items-center gap-1 rounded-field border border-base-300 pl-2 font-mono text-sm">
-                                <Icon name="user" className="opacity-60" />{u}
-                                <Button kind="ghost" icon="x" aria-label={`${t('Delete')} ${u}`} disabled={!server.ready || dropUser.busy}
-                                    onClick={() => confirm(`${t('Delete this user?')} ${u}`) && dropUser.run(u)} />
-                            </li>
-                        ))}
-                    </ul>
+                    <div className="overflow-x-auto"><table className="table table-sm">
+                        <thead><tr><th>{t('User name')}</th><th>{t('Password')}</th><th /></tr></thead>
+                        <tbody>
+                            {server.users.map((u) => (
+                                <tr key={u}>
+                                    <td><Copyable value={u} label={t('User name')} /></td>
+                                    <td><Password value={passwords.data?.[u]} user={u} /></td>
+                                    <td className="text-right">
+                                        <Button kind="ghost" icon="trash" aria-label={`${t('Delete')} ${u}`} disabled={!server.ready || dropUser.busy}
+                                            onClick={() => confirm(`${t('Delete this user?')} ${u}`) && dropUser.run(u)} />
+                                    </td>
+                                </tr>
+                            ))}
+                        </tbody>
+                    </table></div>
                 )}
                 <Status action={dropUser} />
             </Section>
@@ -146,6 +163,28 @@ function ServerDetails({ server }: { server: Server }) {
 
 function Section({ title, icon, action, children }: { title: string; icon: string; action: ReactNode; children: ReactNode }) {
     return <Card icon={icon} title={title} actions={action}>{children}</Card>
+}
+
+function Copyable({ value, label }: { value: string; label: string }) {
+    const { t } = useTranslation()
+    return (
+        <span className="flex items-center gap-1 font-mono">{value}<CopyButton value={value} label={`${t('Copy')} ${label} ${value}`} /></span>
+    )
+}
+
+function Password({ value, user }: { value?: string; user: string }) {
+    const { t } = useTranslation()
+    const [shown, setShown] = useState(false)
+    const toggle = `${shown ? t('Hide password') : t('Show password')} ${user}`
+    return (
+        <span className="flex items-center gap-1 font-mono">
+            {shown && value ? value : '••••••••'}
+            <button type="button" className="btn btn-ghost btn-sm btn-square" aria-label={toggle} title={toggle} aria-pressed={shown} disabled={!value} onClick={() => setShown(!shown)}>
+                <Icon name={shown ? 'eye-slash' : 'eye'} className="text-base" />
+            </button>
+            <CopyButton value={value ?? ''} label={`${t('Copy')} ${t('Password')} ${user}`} />
+        </span>
+    )
 }
 
 function submit(run: () => void) {

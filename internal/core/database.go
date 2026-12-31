@@ -214,6 +214,21 @@ func (c *Core) DropDatabaseUser(ctx context.Context, server, user string) error 
 	})
 }
 
+// DatabasePasswords returns the password of every user of a server.
+func (c *Core) DatabasePasswords(server string) (map[string]string, error) {
+	s, err := c.DatabaseServer(server)
+	if err != nil {
+		return nil, err
+	}
+	passwords := map[string]string{}
+	for _, u := range s.Users {
+		if passwords[u.Name], err = c.Box.Open(u.PasswordEnc); err != nil {
+			return nil, err
+		}
+	}
+	return passwords, nil
+}
+
 // DatabaseURL is the connection string an app uses for a database.
 func (c *Core) DatabaseURL(server, database string) (string, error) {
 	s, err := c.DatabaseServer(server)
