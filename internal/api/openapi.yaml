@@ -1,0 +1,134 @@
+openapi: 3.1.0
+info:
+  title: sraakdock API
+  version: "1"
+  description: >
+    Send `Authorization: Bearer <token>` from /auth/login. Deploy and build
+    endpoints also accept an app's token in `X-Sraakdock-App-Token`.
+    Errors are `{"error": "message"}` with a 4xx or 5xx status.
+paths:
+  /api/v1/health: { get: { summary: Liveness and version, responses: { "200": { description: OK } } } }
+  /api/v1/auth/login: { post: { summary: "Log in with {password, otp}", responses: { "200": { description: "{token} or {otpRequired: true}" } } } }
+  /api/v1/auth/logout: { post: { summary: End this session, responses: { "200": { description: OK } } } }
+  /api/v1/auth/password: { post: { summary: "Change password {oldPassword, newPassword}; ends other sessions", responses: { "200": { description: "{token}" } } } }
+  /api/v1/auth/otp/setup: { post: { summary: Start two-factor setup, responses: { "200": { description: "{secret, uri}" } } } }
+  /api/v1/auth/otp/enable: { post: { summary: "Confirm with {code}", responses: { "200": { description: OK } } } }
+  /api/v1/auth/otp/disable: { post: { summary: "Turn off with {code}", responses: { "200": { description: OK } } } }
+  /api/v1/system:
+    get: { summary: Server settings, responses: { "200": { description: OK, content: { application/json: { schema: { $ref: "#/components/schemas/System" } } } } } }
+  /api/v1/system/domain: { put: { summary: "Set {rootDomain, dashboardDomain, force}", responses: { "200": { description: OK } } } }
+  /api/v1/system/ssl: { post: { summary: "Issue the dashboard certificate {email}", responses: { "200": { description: OK } } } }
+  /api/v1/system/force-ssl: { put: { summary: "Redirect the dashboard to HTTPS {enabled}", responses: { "200": { description: OK } } } }
+  /api/v1/system/nginx:
+    get: { summary: Custom and default nginx templates, responses: { "200": { description: OK } } }
+    put: { summary: "Set {base, root}; empty restores the default", responses: { "200": { description: OK } } }
+  /api/v1/system/certbot:
+    get: { summary: Certbot rules and image, responses: { "200": { description: OK } } }
+    put: { summary: "Set {rules, image}", responses: { "200": { description: OK } } }
+  /api/v1/system/disk:
+    get: { summary: Disk usage, responses: { "200": { description: OK, content: { application/json: { schema: { $ref: "#/components/schemas/Disk" } } } } } }
+  /api/v1/system/images: { get: { summary: "Unused images (?keepLast=n)", responses: { "200": { description: OK, content: { application/json: { schema: { type: array, items: { $ref: "#/components/schemas/Image" } } } } } } } }
+  /api/v1/system/images/delete: { post: { summary: "Delete {ids, keepLast}", responses: { "200": { description: "{deleted}" } } } }
+  /api/v1/system/cleanup:
+    get: { summary: Cleanup schedule, responses: { "200": { description: OK, content: { application/json: { schema: { $ref: "#/components/schemas/Cleanup" } } } } } }
+    put: { summary: "Set the schedule (cron, UTC)", responses: { "200": { description: OK } } }
+  /api/v1/apps:
+    get: { summary: List apps, responses: { "200": { description: OK, content: { application/json: { schema: { type: array, items: { $ref: "#/components/schemas/App" } } } } } } }
+    post: { summary: "Create {name, projectId, persistent}", responses: { "200": { description: OK } } }
+  /api/v1/apps/delete: { post: { summary: "Delete {names, deleteVolumes}", responses: { "200": { description: OK } } } }
+  /api/v1/apps/{name}:
+    get: { summary: One app, responses: { "200": { description: OK } } }
+    put: { summary: Replace the app's configuration, requestBody: { content: { application/json: { schema: { $ref: "#/components/schemas/AppUpdate" } } } }, responses: { "200": { description: OK } } }
+  /api/v1/apps/{name}/rename: { post: { summary: "Rename {newName}", responses: { "200": { description: OK } } } }
+  /api/v1/apps/{name}/domains: { post: { summary: "Add a custom domain {domain}", responses: { "200": { description: OK } } } }
+  /api/v1/apps/{name}/domains/{domain}: { delete: { summary: Remove a custom domain, responses: { "200": { description: OK } } } }
+  /api/v1/apps/{name}/ssl: { post: { summary: "Issue a certificate {domain}; empty is the app subdomain", responses: { "200": { description: OK } } } }
+  /api/v1/apps/{name}/token: { put: { summary: "Enable or disable the deploy token {enabled}", responses: { "200": { description: "{token}" } } } }
+  /api/v1/apps/{name}/deploy:
+    post: { summary: "Queue a build: JSON {type: image|dockerfile|definition|git, content} or a multipart tar(.gz) in field `file`", responses: { "200": { description: OK, content: { application/json: { schema: { $ref: "#/components/schemas/Build" } } } } } }
+  /api/v1/apps/{name}/builds: { get: { summary: Build history, responses: { "200": { description: OK, content: { application/json: { schema: { type: array, items: { $ref: "#/components/schemas/Build" } } } } } } } }
+  /api/v1/apps/{name}/builds/{version}: { get: { summary: A build and its log, responses: { "200": { description: "{build, log}" } } } }
+  /api/v1/apps/{name}/rollback: { post: { summary: "Redeploy {version}", responses: { "200": { description: OK } } } }
+  /api/v1/apps/{name}/logs: { get: { summary: Recent app output, responses: { "200": { description: "{logs}" } } } }
+  /api/v1/apps/{name}/runtime:
+    get: { summary: Instance counts and tasks, responses: { "200": { description: OK, content: { application/json: { schema: { $ref: "#/components/schemas/Runtime" } } } } } }
+  /api/v1/webhooks/{name}: { post: { summary: "Git push webhook (?token=)", responses: { "200": { description: OK } } } }
+  /api/v1/projects:
+    get: { summary: List projects, responses: { "200": { description: OK, content: { application/json: { schema: { type: array, items: { $ref: "#/components/schemas/Project" } } } } } } }
+    post: { summary: Create a project, responses: { "200": { description: OK } } }
+  /api/v1/projects/{id}:
+    put: { summary: Update a project, responses: { "200": { description: OK } } }
+    delete: { summary: Delete an empty project, responses: { "200": { description: OK } } }
+  /api/v1/registries:
+    get: { summary: List registries, responses: { "200": { description: OK, content: { application/json: { schema: { type: array, items: { $ref: "#/components/schemas/Registry" } } } } } } }
+    post: { summary: "Add {domain, user, password, prefix}", responses: { "200": { description: OK } } }
+  /api/v1/registries/{id}:
+    put: { summary: Update a registry, responses: { "200": { description: OK } } }
+    delete: { summary: Remove a registry, responses: { "200": { description: OK } } }
+  /api/v1/registries/default: { put: { summary: "Choose the push registry {id}", responses: { "200": { description: OK } } } }
+  /api/v1/registries/self: { post: { summary: Enable the self-hosted registry, responses: { "200": { description: OK } } } }
+  /api/v1/nodes:
+    get: { summary: List swarm nodes, responses: { "200": { description: OK, content: { application/json: { schema: { type: array, items: { $ref: "#/components/schemas/Node" } } } } } } }
+    post: { summary: "Join a server {host, port, user, privateKey, role}", responses: { "200": { description: OK } } }
+  /api/v1/nodes/{id}: { delete: { summary: Remove a worker, responses: { "200": { description: OK } } } }
+components:
+  schemas:
+    KeyValue: { type: object, required: [key, value], properties: { key: { type: string }, value: { type: string } } }
+    Volume: { type: object, required: [containerPath], properties: { containerPath: { type: string }, volumeName: { type: string }, hostPath: { type: string }, readOnly: { type: boolean } } }
+    Port: { type: object, required: [containerPort, hostPort], properties: { containerPort: { type: integer }, hostPort: { type: integer }, protocol: { type: string }, publishMode: { type: string } } }
+    Domain: { type: object, required: [domain, ssl], properties: { domain: { type: string }, ssl: { type: boolean } } }
+    AppConfig:
+      type: object
+      required: [projectId, description, tags, instanceCount, notExposed, containerHttpPort, forceSsl, websocket, nodeId, envVars, volumes, ports, redirectDomain, redirectCode, nginxTemplate, serviceOverride, definitionPath]
+      properties:
+        projectId: { type: string }
+        description: { type: string }
+        tags: { type: array, items: { type: string } }
+        instanceCount: { type: integer }
+        notExposed: { type: boolean }
+        containerHttpPort: { type: integer }
+        forceSsl: { type: boolean }
+        websocket: { type: boolean }
+        nodeId: { type: string }
+        envVars: { type: array, items: { $ref: "#/components/schemas/KeyValue" } }
+        volumes: { type: array, items: { $ref: "#/components/schemas/Volume" } }
+        ports: { type: array, items: { $ref: "#/components/schemas/Port" } }
+        redirectDomain: { type: string }
+        redirectCode: { type: integer }
+        nginxTemplate: { type: string }
+        serviceOverride: { type: string }
+        definitionPath: { type: string }
+    AppUpdate:
+      allOf:
+        - { $ref: "#/components/schemas/AppConfig" }
+        - type: object
+          required: [basicAuth, git]
+          properties:
+            basicAuth: { oneOf: [ { type: "null" }, { type: object, required: [user, password], properties: { user: { type: string }, password: { type: string } } } ] }
+            git: { oneOf: [ { type: "null" }, { type: object, required: [repo, branch, user, password, sshKey], properties: { repo: { type: string }, branch: { type: string }, user: { type: string }, password: { type: string }, sshKey: { type: string } } } ] }
+    App:
+      allOf:
+        - { $ref: "#/components/schemas/AppConfig" }
+        - type: object
+          required: [name, persistent, subdomainSsl, domains, deployToken, deployedVersion, createdAt, basicAuth, git, defaultDomain, building]
+          properties:
+            name: { type: string }
+            persistent: { type: boolean }
+            subdomainSsl: { type: boolean }
+            domains: { type: array, items: { $ref: "#/components/schemas/Domain" } }
+            deployToken: { type: string }
+            deployedVersion: { type: integer }
+            createdAt: { type: string }
+            defaultDomain: { type: string }
+            building: { type: boolean }
+            basicAuth: { oneOf: [ { type: "null" }, { type: object, required: [user], properties: { user: { type: string } } } ] }
+            git: { oneOf: [ { type: "null" }, { type: object, required: [repo, branch, user, hasPassword, hasSshKey, webhookToken], properties: { repo: { type: string }, branch: { type: string }, user: { type: string }, hasPassword: { type: boolean }, hasSshKey: { type: boolean }, webhookToken: { type: string } } } ] }
+    Build: { type: object, required: [id, app, version, status, sourceType, image, gitHash, createdAt], properties: { id: { type: integer }, app: { type: string }, version: { type: integer }, status: { type: string, enum: [queued, building, success, failed] }, sourceType: { type: string }, image: { type: string }, gitHash: { type: string }, createdAt: { type: string }, finishedAt: { type: [string, "null"] } } }
+    System: { type: object, required: [version, rootDomain, dashboardDomain, dashboardSsl, forceSsl, email, acmeStaging, otpEnabled, defaultRegistry, demoMode], properties: { version: { type: string }, rootDomain: { type: string }, dashboardDomain: { type: string }, dashboardSsl: { type: boolean }, forceSsl: { type: boolean }, email: { type: string }, acmeStaging: { type: boolean }, otpEnabled: { type: boolean }, defaultRegistry: { type: string }, demoMode: { type: boolean } } }
+    Disk: { type: object, required: [total, free, level], properties: { total: { type: integer }, free: { type: integer }, level: { type: string, enum: [ok, warning, critical] } } }
+    Image: { type: object, required: [id, tags, size, created], properties: { id: { type: string }, tags: { type: array, items: { type: string } }, size: { type: integer }, created: { type: string } } }
+    Cleanup: { type: object, required: [enabled, cron, keepLast], properties: { enabled: { type: boolean }, cron: { type: string }, keepLast: { type: integer } } }
+    Runtime: { type: object, required: [running, desired, tasks], properties: { running: { type: integer }, desired: { type: integer }, tasks: { type: array, items: { type: object, required: [id, nodeId, state, desiredState, message, error, time], properties: { id: { type: string }, nodeId: { type: string }, state: { type: string }, desiredState: { type: string }, message: { type: string }, error: { type: string }, time: { type: string } } } } } }
+    Project: { type: object, required: [id, name, parentId, description], properties: { id: { type: string }, name: { type: string }, parentId: { type: string }, description: { type: string } } }
+    Registry: { type: object, required: [id, domain, user, prefix, selfHosted], properties: { id: { type: string }, domain: { type: string }, user: { type: string }, prefix: { type: string }, selfHosted: { type: boolean } } }
+    Node: { type: object, required: [id, hostname, role, address, state, leader, current, cpus, memory, engine], properties: { id: { type: string }, hostname: { type: string }, role: { type: string }, address: { type: string }, state: { type: string }, leader: { type: boolean }, current: { type: boolean }, cpus: { type: integer }, memory: { type: integer }, engine: { type: string } } }

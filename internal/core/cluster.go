@@ -1,0 +1,187 @@
+package core
+
+import (
+	"bytes"
+	"context"
+	"fmt"
+	"net"
+	"regexp"
+	"slices"
+	"strconv"
+	"strings"
+	"time"
+
+	"github.com/moby/moby/api/types/swarm"
+	"github.com/moby/moby/client"
+	"golang.org/x/crypto/ssh"
+)
+
+type Node struct {
+	ID       string `json:"id"`
+	Hostname string `json:"hostname"`
+	Role     string `json:"role"`
+	Address  string `json:"address"`
+	State    string `json:"state"`
+	Leader   bool   `json:"leader"`
+	Current  bool   `json:"current"`
+	CPUs     int64  `json:"cpus"`
+	Memory   int64  `json:"memory"`
+	Engine   string `json:"engine"`
+}
+
+func (c *Core) Nodes(ctx context.Context) ([]Node, error) {
+	res, err := c.Docker.API.NodeList(ctx, client.NodeListOptions{})
+	if err != nil {
+		return nil, err
+	}
+	out := []Node{}
+	for _, n := range res.Items {
+		node := Node{
+			ID: n.ID, Hostname: n.Description.Hostname, Role: string(n.Spec.Role), Address: n.Status.Addr,
+			State: string(n.Status.State), Current: n.ID == c.NodeID,
+			CPUs: n.Description.Resources.NanoCPUs / 1e9, Memory: n.Description.Resources.MemoryBytes,
+			Engine: n.Description.Engine.EngineVersion,
+		}
+		if n.ManagerStatus != nil {
+			node.Leader = n.ManagerStatus.Leader
+			host, _, err := net.SplitHostPort(n.ManagerStatus.Addr)
+			if err == nil {
+				node.Address = host
+			}
+		}
+		out = append(out, node)
+	}
+	return out, nil
+}
+
+type NewNode struct {
+	Host       string `json:"host"`
+	Port       int    `json:"port"`
+	User       string `json:"user"`
+	PrivateKey string `json:"privateKey"`
+	Role       string `json:"role"`
+}
+
+var hostRe = regexp.MustCompile(`^[A-Za-z0-9.:-]+$`)
+
+// AddNode joins a server that has Docker installed to the swarm over SSH.
+// The key is used once and not stored.
+func (c *Core) AddNode(ctx context.Context, n NewNode) error {
+	if !hostRe.MatchString(n.Host) {
+		return Invalid("invalid host")
+	}
+	if n.Role != "worker" && n.Role != "manager" {
+		return Invalid("role must be worker or manager")
+	}
+	if n.Port == 0 {
+		n.Port = 22
+	}
+	if n.User == "" {
+		n.User = "root"
+	}
+	s, err := c.settings()
+	if err != nil {
+		return err
+	}
+	if s.DefaultRegistry == "" {
+		return Invalid("choose a default push registry first, so other servers can pull your images")
+	}
+	signer, err := ssh.ParsePrivateKey([]byte(strings.TrimSpace(strings.ReplaceAll(n.PrivateKey, "\r\n", "\n")) + "\n"))
+	if err != nil {
+		return Invalid("cannot read the private key (it must be an OpenSSH key without a passphrase): %v", err)
+	}
+	info, err := c.Docker.API.SwarmInspect(ctx, client.SwarmInspectOptions{})
+	if err != nil {
+		return err
+	}
+	self, err := c.Docker.API.Info(ctx, client.InfoOptions{})
+	if err != nil {
+		return err
+	}
+	token := info.Swarm.JoinTokens.Worker
+	if n.Role == "manager" {
+		token = info.Swarm.JoinTokens.Manager
+	}
+
+	addr := net.JoinHostPort(n.Host, strconv.Itoa(n.Port))
+	conn, err := (&net.Dialer{Timeout: 15 * time.Second}).DialContext(ctx, "tcp", addr)
+	if err != nil {
+		return Invalid("cannot connect to %s: %v", addr, err)
+	}
+	conn.SetDeadline(time.Now().Add(3 * time.Minute))
+	sshConn, chans, reqs, err := ssh.NewClientConn(conn, addr, &ssh.ClientConfig{
+		User: n.User, Auth: []ssh.AuthMethod{ssh.PublicKeys(signer)},
+		// First contact with a server the admin just named; there is no known key to compare.
+		HostKeyCallback: ssh.InsecureIgnoreHostKey(),
+	})
+	if err != nil {
+		conn.Close()
+		return Invalid("SSH login failed: %v", err)
+	}
+	cl := ssh.NewClient(sshConn, chans, reqs)
+	defer cl.Close()
+	run := func(cmd string) (string, error) {
+		sess, err := cl.NewSession()
+		if err != nil {
+			return "", err
+		}
+		defer sess.Close()
+		var out bytes.Buffer
+		sess.Stdout, sess.Stderr = &out, &out
+		if n.User != "root" {
+			cmd = "sudo -n " + cmd
+		}
+		err = sess.Run(cmd)
+		return strings.TrimSpace(out.String()), err
+	}
+	state, err := run("docker info --format '{{.Swarm.LocalNodeState}}'")
+	if err != nil {
+		return Invalid("Docker is not usable on %s: %s", n.Host, state)
+	}
+	if state != "inactive" {
+		return Conflict("%s is already part of a swarm (%s)", n.Host, state)
+	}
+	// The join token goes over the encrypted session and is not logged.
+	out, err := run(fmt.Sprintf("docker swarm join --advertise-addr %s --token %s %s:2377",
+		shellQuote(n.Host), token, shellQuote(self.Info.Swarm.NodeAddr)))
+	if err != nil {
+		return Invalid("joining failed: %s", out)
+	}
+	return nil
+}
+
+func shellQuote(s string) string { return "'" + strings.ReplaceAll(s, "'", `'\''`) + "'" }
+
+// RemoveNode drains a node and removes it from the swarm.
+func (c *Core) RemoveNode(ctx context.Context, id string) error {
+	if id == c.NodeID {
+		return Invalid("this server cannot be removed")
+	}
+	apps, err := c.Store.Apps()
+	if err != nil {
+		return err
+	}
+	for _, a := range apps {
+		if a.NodeID == id {
+			return Conflict("app %s is pinned to this node; move it first", a.Name)
+		}
+	}
+	res, err := c.Docker.API.NodeList(ctx, client.NodeListOptions{})
+	if err != nil {
+		return err
+	}
+	i := slices.IndexFunc(res.Items, func(n swarm.Node) bool { return n.ID == id })
+	if i < 0 {
+		return NotFound("node does not exist")
+	}
+	n := res.Items[i]
+	if n.Spec.Role == swarm.NodeRoleManager {
+		return Invalid("demote the manager with `docker node demote` before removing it")
+	}
+	n.Spec.Availability = swarm.NodeAvailabilityDrain
+	if _, err := c.Docker.API.NodeUpdate(ctx, id, client.NodeUpdateOptions{Version: n.Version, Spec: n.Spec}); err != nil {
+		return err
+	}
+	_, err = c.Docker.API.NodeRemove(ctx, id, client.NodeRemoveOptions{Force: true})
+	return err
+}

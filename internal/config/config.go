@@ -1,0 +1,69 @@
+// Package config holds paths, Docker resource names and overridable settings.
+package config
+
+import (
+	"encoding/json"
+	"os"
+	"path/filepath"
+)
+
+var Version = "0.1.0"
+
+const (
+	NetworkName     = "sraakdock-net"
+	ControlService  = "sraakdock"
+	NginxService    = "sraakdock-nginx"
+	CertbotService  = "sraakdock-certbot"
+	RegistryService = "sraakdock-registry"
+	KeySecretName   = "sraakdock-key"
+	AppPrefix       = "sd-"
+	VolumePrefix    = "sd--"
+	ControlPort     = 3000
+	LabelApp        = "sraakdock.app"
+	GitShaEnv       = "SRAAKDOCK_GIT_COMMIT_SHA"
+)
+
+// Config can be partly overridden by <base>/data/config-override.json.
+// The base directory must be the same path on the host and in the container,
+// because it is used as the source of bind mounts.
+type Config struct {
+	BaseDir       string `json:"-"`
+	NginxImage    string `json:"nginxImage"`
+	CertbotImage  string `json:"certbotImage"`
+	RegistryImage string `json:"registryImage"`
+	HTTPPort      int    `json:"httpPort"`
+	HTTPSPort     int    `json:"httpsPort"`
+	RegistryPort  int    `json:"registryPort"`
+	BuildHistory  int    `json:"buildHistory"`
+	LogLines      int    `json:"logLines"`
+}
+
+func Load(base string) (*Config, error) {
+	c := &Config{
+		BaseDir:       base,
+		NginxImage:    "nginx:1.29-alpine",
+		CertbotImage:  "certbot/certbot:latest",
+		RegistryImage: "registry:3",
+		HTTPPort:      80,
+		HTTPSPort:     443,
+		RegistryPort:  996,
+		BuildHistory:  50,
+		LogLines:      500,
+	}
+	b, err := os.ReadFile(c.Data("config-override.json"))
+	if os.IsNotExist(err) {
+		return c, nil
+	}
+	if err != nil {
+		return nil, err
+	}
+	return c, json.Unmarshal(b, c)
+}
+
+func (c *Config) Data(p ...string) string {
+	return filepath.Join(append([]string{c.BaseDir, "data"}, p...)...)
+}
+
+func (c *Config) Temp(p ...string) string {
+	return filepath.Join(append([]string{c.BaseDir, "temp"}, p...)...)
+}

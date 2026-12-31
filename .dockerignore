@@ -1,0 +1,5 @@
+.git
+.local
+bin
+web/node_modules
+web/dist

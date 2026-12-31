@@ -1,0 +1,153 @@
+// Package model holds the persisted types.
+package model
+
+import "time"
+
+type KeyValue struct {
+	Key   string `json:"key"`
+	Value string `json:"value"`
+}
+
+type Volume struct {
+	ContainerPath string `json:"containerPath"`
+	VolumeName    string `json:"volumeName,omitempty"`
+	HostPath      string `json:"hostPath,omitempty"`
+	ReadOnly      bool   `json:"readOnly,omitempty"`
+}
+
+type Port struct {
+	ContainerPort uint32 `json:"containerPort"`
+	HostPort      uint32 `json:"hostPort"`
+	Protocol      string `json:"protocol,omitempty"`
+	PublishMode   string `json:"publishMode,omitempty"`
+}
+
+type Domain struct {
+	Domain string `json:"domain"`
+	SSL    bool   `json:"ssl"`
+}
+
+type BasicAuth struct {
+	User         string `json:"user"`
+	PasswordHash string `json:"passwordHash"`
+}
+
+type GitRepo struct {
+	Repo         string `json:"repo"`
+	Branch       string `json:"branch"`
+	User         string `json:"user"`
+	PasswordEnc  string `json:"passwordEnc"`
+	SSHKeyEnc    string `json:"sshKeyEnc"`
+	WebhookToken string `json:"webhookToken"`
+}
+
+type App struct {
+	Name              string     `json:"name"`
+	ProjectID         string     `json:"projectId"`
+	Description       string     `json:"description"`
+	Tags              []string   `json:"tags"`
+	InstanceCount     uint64     `json:"instanceCount"`
+	Persistent        bool       `json:"persistent"`
+	NotExposed        bool       `json:"notExposed"`
+	ContainerHTTPPort uint32     `json:"containerHttpPort"`
+	ForceSSL          bool       `json:"forceSsl"`
+	Websocket         bool       `json:"websocket"`
+	NodeID            string     `json:"nodeId"`
+	EnvVars           []KeyValue `json:"envVars"`
+	Volumes           []Volume   `json:"volumes"`
+	Ports             []Port     `json:"ports"`
+	SubdomainSSL      bool       `json:"subdomainSsl"`
+	Domains           []Domain   `json:"domains"`
+	RedirectDomain    string     `json:"redirectDomain"`
+	RedirectCode      int        `json:"redirectCode"`
+	BasicAuth         *BasicAuth `json:"basicAuth,omitempty"`
+	NginxTemplate     string     `json:"nginxTemplate"`
+	ServiceOverride   string     `json:"serviceOverride"`
+	DefinitionPath    string     `json:"definitionPath"`
+	DeployToken       string     `json:"deployToken"`
+	Git               *GitRepo   `json:"git,omitempty"`
+	DeployedVersion   int        `json:"deployedVersion"`
+	CreatedAt         time.Time  `json:"createdAt"`
+}
+
+type Project struct {
+	ID          string `json:"id"`
+	Name        string `json:"name"`
+	ParentID    string `json:"parentId"`
+	Description string `json:"description"`
+}
+
+const (
+	BuildQueued   = "queued"
+	BuildRunning  = "building"
+	BuildSuccess  = "success"
+	BuildFailed   = "failed"
+	SourceImage   = "image"
+	SourceFile    = "dockerfile"
+	SourceDef     = "definition"
+	SourceArchive = "archive"
+	SourceGit     = "git"
+)
+
+// Source says what to build. Content holds an image name, a Dockerfile, a
+// captain-definition or the path of an uploaded archive, depending on Type.
+type Source struct {
+	Type    string `json:"type"`
+	Content string `json:"content,omitempty"`
+	GitHash string `json:"gitHash,omitempty"`
+}
+
+// Build is one deployment attempt. A successful build is an app version.
+type Build struct {
+	ID         int64      `json:"id"`
+	App        string     `json:"app"`
+	Version    int        `json:"version"`
+	Status     string     `json:"status"`
+	Source     Source     `json:"-"`
+	SourceType string     `json:"sourceType"`
+	Image      string     `json:"image"`
+	GitHash    string     `json:"gitHash"`
+	CreatedAt  time.Time  `json:"createdAt"`
+	FinishedAt *time.Time `json:"finishedAt"`
+}
+
+type Registry struct {
+	ID          string `json:"id"`
+	Domain      string `json:"domain"`
+	User        string `json:"user"`
+	PasswordEnc string `json:"passwordEnc"`
+	Prefix      string `json:"prefix"`
+	SelfHosted  bool   `json:"selfHosted"`
+}
+
+type CertRule struct {
+	Domain  string `json:"domain"`
+	Command string `json:"command"`
+}
+
+type CleanupSchedule struct {
+	Enabled  bool   `json:"enabled"`
+	Cron     string `json:"cron"`
+	KeepLast int    `json:"keepLast"`
+}
+
+// Settings is the single global configuration record.
+type Settings struct {
+	RootDomain      string          `json:"rootDomain"`
+	DashboardDomain string          `json:"dashboardDomain"`
+	DashboardSSL    bool            `json:"dashboardSsl"`
+	ForceSSL        bool            `json:"forceSsl"`
+	Email           string          `json:"email"`
+	ACMEStaging     bool            `json:"acmeStaging"`
+	PasswordHash    string          `json:"passwordHash"`
+	OTPSecretEnc    string          `json:"otpSecretEnc"`
+	OTPPendingEnc   string          `json:"otpPendingEnc"`
+	OTPLastStep     int64           `json:"otpLastStep"`
+	InstanceID      string          `json:"instanceId"`
+	NginxBase       string          `json:"nginxBase"`
+	NginxRoot       string          `json:"nginxRoot"`
+	CertRules       []CertRule      `json:"certRules"`
+	CertbotImage    string          `json:"certbotImage"`
+	DefaultRegistry string          `json:"defaultRegistry"`
+	Cleanup         CleanupSchedule `json:"cleanup"`
+}
