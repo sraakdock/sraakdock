@@ -4,13 +4,15 @@ import { useTranslation } from 'react-i18next'
 import { api, type System } from '../api'
 import GitHubCard from './GitHub'
 import Resources from './Resources'
-import { Button, Card, Check, Field, Pill, Status, useAction, Input } from '../ui'
+import { Button, Card, Check, Field, Pill, Status, useAction, Input, PageTitle } from '../ui'
 
 export default function SystemPage() {
+    const { t } = useTranslation()
     const system = useQuery({ queryKey: ['system'], queryFn: () => api<System>('GET', '/system') })
     if (!system.data) return null
     return (
         <>
+            <PageTitle>{t('System')}</PageTitle>
             <Resources />
             <Domain system={system.data} />
             <GitHubCard />

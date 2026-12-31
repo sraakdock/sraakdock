@@ -2,11 +2,13 @@ import { useQuery } from '@tanstack/react-query'
 import { Fragment, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import { api, type Node, type Registry, type RegistryStorage, type System } from '../api'
-import { Alert, Button, Card, Check, Field, Modal, Pill, Status, Terminal, bytes, useAction, Input, Select, TextArea, Icon } from '../ui'
+import { Alert, Button, Card, Check, Field, Modal, Pill, Status, Terminal, bytes, useAction, Input, Select, TextArea, Icon, PageTitle } from '../ui'
 
 export default function Cluster() {
+    const { t } = useTranslation()
     return (
         <>
+            <PageTitle>{t('Cluster')}</PageTitle>
             <Nodes />
             <Registries />
         </>

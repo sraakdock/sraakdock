@@ -3,11 +3,13 @@ import QRCode from 'qrcode'
 import { useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import { api, setToken, type System } from '../api'
-import { Button, Card, Field, Status, useAction, Input } from '../ui'
+import { Button, Card, Field, Status, useAction, Input, PageTitle } from '../ui'
 
 export default function Account() {
+    const { t } = useTranslation()
     return (
         <>
+            <PageTitle>{t('Account')}</PageTitle>
             <Password />
             <TwoFactor />
         </>

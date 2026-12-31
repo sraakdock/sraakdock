@@ -207,3 +207,12 @@ export function CopyButton({ value, label }: { value: string; label: string }) {
         </button>
     )
 }
+
+export function PageTitle({ children }: { children: ReactNode }) {
+    return <h1 className="text-xl font-bold">{children}</h1>
+}
+
+/** Names the browser tab after the page. */
+export function useTitle(title: string) {
+    useEffect(() => { document.title = title ? `${title} · sraakdock` : 'sraakdock' }, [title])
+}

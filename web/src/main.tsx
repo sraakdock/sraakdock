@@ -2,7 +2,7 @@ import { MutationCache, QueryClient, QueryClientProvider, useQuery } from '@tans
 import { StrictMode, useEffect, useState, useSyncExternalStore } from 'react'
 import { createRoot } from 'react-dom/client'
 import { useTranslation } from 'react-i18next'
-import { BrowserRouter, Link, NavLink, Route, Routes } from 'react-router-dom'
+import { BrowserRouter, Link, NavLink, Route, Routes, useLocation } from 'react-router-dom'
 import { api, getToken, setToken, type Disk, type System } from './api'
 import './i18n'
 import '@phosphor-icons/web/regular'
@@ -15,7 +15,7 @@ import DatabasesPage, { DatabaseServerPage } from './pages/Databases'
 import Login from './pages/Login'
 import Setup, { type SetupState } from './pages/Setup'
 import SystemPage from './pages/System'
-import { Alert, Button, Icon } from './ui'
+import { Alert, Button, Icon, useTitle } from './ui'
 
 // Dark unless the visitor or their system says otherwise.
 const theme = localStorage.getItem('sraakdock-theme') ?? (matchMedia('(prefers-color-scheme: light)').matches ? 'light' : 'dark')
@@ -49,6 +49,11 @@ function Shell() {
         ['/system', t('System'), 'gear-six'],
         ['/account', t('Account'), 'user-circle'],
     ]
+    // The tab is named after the app or database that is open, else the menu entry.
+    const { pathname } = useLocation()
+    const [, section, item] = pathname.split('/')
+    useTitle(item ?? (nav.find(([to]) => to === `/${section}`) ?? nav[0])[1])
+
     return (
         <>
             <header className="navbar sticky top-0 z-20 min-h-14 border-b border-base-300 bg-base-100/90 backdrop-blur">
@@ -117,7 +122,9 @@ function Root() {
 
 // Without a session: the first-time setup on a new server, else the login.
 function Welcome() {
+    const { t } = useTranslation()
     const setup = useQuery({ queryKey: ['setup'], queryFn: () => api<SetupState>('GET', '/setup') })
+    useTitle(setup.data ? (setup.data.needed ? t('Setup') : t('Log in')) : '')
     if (setup.isPending) return null
     return setup.data?.needed ? <Setup state={setup.data} /> : <Login />
 }
