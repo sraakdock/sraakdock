@@ -75,3 +75,6 @@ h1, h2, h3, .btn, .tab, .badge, th, .stat-title, .menu { font-family: var(--font
 /* Chart series: checked for colour-blind separation on both surfaces. */
 [data-theme="sraak-dark"] { --chart-1: #8b5cf6; --chart-2: #d97706; }
 [data-theme="sraak-light"] { --chart-1: #6d28d9; --chart-2: #d97706; }
+
+/* Table rows stay on one line; a table that is too wide scrolls sideways. */
+.table :is(th, td) { white-space: nowrap; }
