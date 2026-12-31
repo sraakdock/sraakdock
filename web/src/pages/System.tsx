@@ -1,9 +1,9 @@
 import { useQuery } from '@tanstack/react-query'
 import { useState } from 'react'
 import { useTranslation } from 'react-i18next'
-import { api, type Cleanup, type Disk, type Image, type System } from '../api'
+import { api, type System } from '../api'
 import Resources from './Resources'
-import { Button, Card, Check, Field, Pill, Rows, Status, bytes, useAction, Input, TextArea } from '../ui'
+import { Button, Card, Check, Field, Pill, Rows, Status, useAction, Input, TextArea } from '../ui'
 
 export default function SystemPage() {
     const system = useQuery({ queryKey: ['system'], queryFn: () => api<System>('GET', '/system') })
@@ -12,7 +12,6 @@ export default function SystemPage() {
         <>
             <Resources />
             <Domain system={system.data} />
-            <DiskCard />
             <Nginx />
             <Certbot />
         </>
@@ -50,47 +49,6 @@ function Domain({ system }: { system: System }) {
             <Check label={t('Redirect dashboard HTTP to HTTPS')} checked={system.forceSsl} disabled={!system.dashboardSsl} onChange={(v) => redirect.run(v)} />
             <Status action={ssl} done={t('Certificate installed.')} />
             <Status action={redirect} />
-        </Card>
-    )
-}
-
-function DiskCard() {
-    const { t } = useTranslation()
-    const disk = useQuery({ queryKey: ['disk'], queryFn: () => api<Disk>('GET', '/system/disk') })
-    const schedule = useQuery({ queryKey: ['cleanup'], queryFn: () => api<Cleanup>('GET', '/system/cleanup') })
-    const [keep, setKeep] = useState(2)
-    const images = useQuery({ queryKey: ['images', keep], queryFn: () => api<Image[]>('GET', `/system/images?keepLast=${keep}`) })
-    const [edit, setEdit] = useState<Cleanup | null>(null)
-    const value = edit ?? schedule.data ?? { enabled: false, cron: '', keepLast: 2 }
-    const clean = useAction(() => api('POST', '/system/images/delete', { ids: images.data?.map((i) => i.id) ?? [], keepLast: keep }))
-    const save = useAction(() => api('PUT', '/system/cleanup', value), () => setEdit(null))
-    const used = disk.data ? disk.data.total - disk.data.free : 0
-    return (
-        <Card icon="hard-drive" title={t('Disk')}>
-            {disk.data && (
-                <>
-                    <progress className={`progress w-full ${disk.data.level === 'ok' ? 'progress-primary' : 'progress-error'}`} value={used} max={disk.data.total} />
-                    <p className="text-sm">{bytes(used)} / {bytes(disk.data.total)}</p>
-                </>
-            )}
-            <Field label={t('Versions to keep per app')}><Input type="number" min={0} value={keep} onChange={(e) => setKeep(Number(e.target.value))} /></Field>
-            {images.data?.map((i) => (
-                <div key={i.id} className="flex justify-between text-sm"><span className="break-all">{i.tags.join(', ') || i.id.slice(7, 19)}</span><span>{bytes(i.size)}</span></div>
-            ))}
-            <Button kind="secondary" icon="broom" disabled={!images.data?.length || clean.busy} onClick={() => confirm(t('Delete all unused images?')) && clean.run()}>
-                {t('Delete unused images')}
-            </Button>
-            <Status action={clean} />
-            <div className="divider my-0" />
-            <Check label={t('Clean up automatically')} checked={value.enabled} onChange={(enabled) => setEdit({ ...value, enabled, cron: value.cron || '0 3 * * *' })} />
-            {value.enabled && (
-                <div className="grid gap-3 sm:grid-cols-2">
-                    <Field label={t('Schedule (cron, UTC)')}><Input value={value.cron} onChange={(e) => setEdit({ ...value, cron: e.target.value })} /></Field>
-                    <Field label={t('Versions to keep per app')}><Input type="number" min={0} value={value.keepLast} onChange={(e) => setEdit({ ...value, keepLast: Number(e.target.value) })} /></Field>
-                </div>
-            )}
-            {edit && <Button icon="floppy-disk" onClick={() => save.run()}>{t('Save schedule')}</Button>}
-            <Status action={save} />
         </Card>
     )
 }
