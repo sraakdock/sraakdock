@@ -520,6 +520,42 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/apps/{name}/metrics": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Resource use of an app's containers added up */
+        get: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["AppMetrics"];
+                    };
+                };
+            };
+        };
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/system/disk": {
         parameters: {
             query?: never;
@@ -1820,6 +1856,20 @@ export interface components {
         Metrics: {
             nodes: components["schemas"]["NodeMetrics"][];
             series: components["schemas"]["Sample"][];
+        };
+        ContainerSample: {
+            time: number;
+            cpu: number;
+            memUsed: number;
+            memLimit: number;
+            pids: number;
+            rx: number;
+            tx: number;
+            read: number;
+            write: number;
+        };
+        AppMetrics: {
+            series: components["schemas"]["ContainerSample"][];
         };
         Disk: {
             total: number;

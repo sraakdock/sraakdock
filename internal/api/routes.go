@@ -418,6 +418,9 @@ func (s *Server) routes() []route {
 			return ok(c.EnableSelfRegistry(r.Context()))
 		}},
 
+		{"GET /api/v1/apps/{name}/metrics", sessionAuth, func(_ http.ResponseWriter, r *http.Request) (any, error) {
+			return c.AppMetrics(r.Context(), app(r))
+		}},
 		{"GET /api/v1/system/metrics", sessionAuth, func(_ http.ResponseWriter, r *http.Request) (any, error) {
 			return c.Metrics(r.Context(), r.URL.Query().Get("node"))
 		}},

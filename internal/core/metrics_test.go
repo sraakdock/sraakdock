@@ -36,3 +36,18 @@ func TestMetricsRatesAndTotals(t *testing.T) {
 		t.Fatalf("stale nodes were counted: %v", got)
 	}
 }
+
+func TestContainerMetrics(t *testing.T) {
+	var m monitor
+	start := time.Now().Add(-4 * time.Second)
+	// Two seconds apart: one second of CPU time is half a core.
+	m.addContainer("sdc1 a 0 100 0 2 0 0 0 0", start)
+	m.addContainer("sdc1 a 1000000 200 0 3 4096 2048 0 8192", start.Add(2*time.Second))
+	m.addContainer("sdc1 b 0 50 500 1 0 0 0 0", start)
+	m.addContainer("sdc1 b 2000000 50 500 1 0 0 0 0", start.Add(2*time.Second))
+	got := m.sumContainers([]string{"a", "b", "gone"}, start.Add(2*time.Second))
+	want := ContainerSample{Time: start.Add(2 * time.Second).UnixMilli(), CPU: 150, MemUsed: 250, PIDs: 4, Rx: 2048, Tx: 1024, Write: 4096}
+	if len(got) != 1 || got[0] != want {
+		t.Fatalf("got %+v, want %+v", got, want)
+	}
+}

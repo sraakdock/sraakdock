@@ -5,12 +5,12 @@ import { api, type Metrics } from '../api'
 import { TimeChart } from '../chart'
 import { Alert, Card, Icon, Select, bytes } from '../ui'
 
-const rate = (n: number) => (n >= 1 << 20 ? `${(n / (1 << 20)).toFixed(1)} MB/s` : `${(n / 1024).toFixed(n < 10240 ? 1 : 0)} KB/s`)
-const percent = (n: number) => `${n.toFixed(n < 10 ? 1 : 0)}%`
+export const rate = (n: number) => (n >= 1 << 20 ? `${(n / (1 << 20)).toFixed(1)} MB/s` : `${(n / 1024).toFixed(n < 10240 ? 1 : 0)} KB/s`)
+export const percent = (n: number) => `${n.toFixed(n < 10 ? 1 : 0)}%`
 const share = (used: number, total: number) => (total ? (100 * used) / total : 0)
 
 /** A round number above the largest value, for a chart's ceiling. */
-function ceiling(values: number[]) {
+export function ceiling(values: number[]) {
     const top = Math.max(10 * 1024, ...values)
     const unit = 2 ** Math.floor(Math.log2(top))
     return Math.ceil((top * 1.1) / unit) * unit
@@ -98,7 +98,7 @@ export default function Resources() {
     )
 }
 
-function Tile({ icon, title, value, detail, children }: { icon: string; title: string; value: string; detail: string; children: ReactNode }) {
+export function Tile({ icon, title, value, detail, children }: { icon: string; title: string; value: string; detail: string; children: ReactNode }) {
     return (
         <div className="rounded-box border border-base-300 p-3">
             <div className="flex items-center gap-1.5 text-xs opacity-70"><Icon name={icon} className="text-base" />{title}</div>

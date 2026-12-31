@@ -27,6 +27,8 @@ paths:
     put: { summary: "Set {rules, image}", responses: { "200": { description: OK } } }
   /api/v1/system/metrics:
     get: { summary: "Resource use of one node (?node=id) or of all nodes combined", responses: { "200": { description: OK, content: { application/json: { schema: { $ref: "#/components/schemas/Metrics" } } } } } }
+  /api/v1/apps/{name}/metrics:
+    get: { summary: Resource use of an app's containers added up, responses: { "200": { description: OK, content: { application/json: { schema: { $ref: "#/components/schemas/AppMetrics" } } } } } }
   /api/v1/system/disk:
     get: { summary: Disk usage, responses: { "200": { description: OK, content: { application/json: { schema: { $ref: "#/components/schemas/Disk" } } } } } }
   /api/v1/system/images: { get: { summary: "Unused images (?keepLast=n)", responses: { "200": { description: OK, content: { application/json: { schema: { type: array, items: { $ref: "#/components/schemas/Image" } } } } } } } }
@@ -133,6 +135,8 @@ components:
     Sample: { type: object, required: [time, cpu, cores, memUsed, memTotal, diskUsed, diskTotal, rx, tx], properties: { time: { type: integer }, cpu: { type: number }, cores: { type: integer }, memUsed: { type: integer }, memTotal: { type: integer }, diskUsed: { type: integer }, diskTotal: { type: integer }, rx: { type: number }, tx: { type: number } } }
     NodeMetrics: { type: object, required: [id, hostname, role, online, latest], properties: { id: { type: string }, hostname: { type: string }, role: { type: string }, online: { type: boolean }, latest: { oneOf: [ { type: "null" }, { $ref: "#/components/schemas/Sample" } ] } } }
     Metrics: { type: object, required: [nodes, series], properties: { nodes: { type: array, items: { $ref: "#/components/schemas/NodeMetrics" } }, series: { type: array, items: { $ref: "#/components/schemas/Sample" } } } }
+    ContainerSample: { type: object, required: [time, cpu, memUsed, memLimit, pids, rx, tx, read, write], properties: { time: { type: integer }, cpu: { type: number }, memUsed: { type: integer }, memLimit: { type: integer }, pids: { type: integer }, rx: { type: number }, tx: { type: number }, read: { type: number }, write: { type: number } } }
+    AppMetrics: { type: object, required: [series], properties: { series: { type: array, items: { $ref: "#/components/schemas/ContainerSample" } } } }
     Disk: { type: object, required: [total, free, level], properties: { total: { type: integer }, free: { type: integer }, level: { type: string, enum: [ok, warning, critical] } } }
     Image: { type: object, required: [id, tags, size, created], properties: { id: { type: string }, tags: { type: array, items: { type: string } }, size: { type: integer }, created: { type: string } } }
     Cleanup: { type: object, required: [enabled, cron, keepLast], properties: { enabled: { type: boolean }, cron: { type: string }, keepLast: { type: integer } } }

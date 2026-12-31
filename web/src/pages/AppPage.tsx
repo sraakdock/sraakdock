@@ -32,7 +32,7 @@ export default function AppPage() {
 
 function Editor({ app }: { app: App }) {
     const { t } = useTranslation()
-    const [tab, setTab] = useState('deploy')
+    const [tab, setTab] = useState('monitor')
     const [draft, setDraft] = useState(() => toDraft(app))
     const [dirty, setDirty] = useState(false)
     const value = dirty ? draft : toDraft(app)
@@ -42,8 +42,8 @@ function Editor({ app }: { app: App }) {
         setDirty(false)
     })
     const tabs = [
-        ['deploy', t('Deployment'), 'rocket-launch'], ['config', t('Configuration'), 'sliders-horizontal'], ['http', t('HTTP'), 'globe'],
-        ['monitor', t('Logs and status'), 'pulse'], ['danger', t('Danger zone'), 'warning-octagon'],
+        ['monitor', t('Logs and status'), 'pulse'], ['deploy', t('Deployment'), 'rocket-launch'], ['config', t('Configuration'), 'sliders-horizontal'], ['http', t('HTTP'), 'globe'],
+        ['danger', t('Danger zone'), 'warning-octagon'],
     ]
 
     return (
