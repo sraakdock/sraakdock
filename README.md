@@ -34,8 +34,8 @@ Other flags: `--acme-staging`, `--no-ssl`, `--admin-port`, `--http-port`,
 - **From CI:** enable the app's deploy token, then
   `curl -H "X-Sraakdock-App-Token: $TOKEN" -F file=@app.tgz https://dock.example.com/api/v1/apps/APP/deploy`
 - **More servers:** on the Cluster page, enable the self-hosted registry (or add
-  an external one), install Docker on the new server, then add it with an SSH
-  key. Open 2377/tcp, 7946/tcp+udp and 4789/udp between the servers.
+  an external one), install Docker on the new server, then use **Add server**:
+  authorize the public key it shows on that server, or paste a private key. Open 2377/tcp, 7946/tcp+udp and 4789/udp between the servers.
 - **API:** described in [internal/api/openapi.yaml](internal/api/openapi.yaml).
 
 ## Operate

@@ -1,6 +1,6 @@
 // React components over daisyUI classes.
 import { useMutation } from '@tanstack/react-query'
-import type { ButtonHTMLAttributes, InputHTMLAttributes, ReactNode, SelectHTMLAttributes, TextareaHTMLAttributes } from 'react'
+import { useEffect, useRef, type ButtonHTMLAttributes, InputHTMLAttributes, ReactNode, SelectHTMLAttributes, TextareaHTMLAttributes } from 'react'
 import { useTranslation } from 'react-i18next'
 
 /** A Phosphor icon; decorative, so the text next to it carries the meaning. */
@@ -168,3 +168,22 @@ export function Rows<T>({ items, onChange, blank, render, add }: {
 }
 
 export const bytes = (n: number) => (n >= 1 << 30 ? `${(n / (1 << 30)).toFixed(1)} GB` : `${Math.round(n / (1 << 20))} MB`)
+
+/** A pop-up window. Closes on Escape, the close button or a click outside. */
+export function Modal({ title, icon, onClose, children }: { title: ReactNode; icon: string; onClose: () => void; children: ReactNode }) {
+    const { t } = useTranslation()
+    const ref = useRef<HTMLDialogElement>(null)
+    useEffect(() => { if (!ref.current?.open) ref.current?.showModal() }, [])
+    return (
+        <dialog ref={ref} className="modal modal-bottom sm:modal-middle" onClose={onClose}>
+            <div className="modal-box space-y-3 border border-base-300">
+                <div className="flex items-center justify-between gap-2">
+                    <h3 className="flex items-center gap-2 font-bold"><Icon name={icon} className="text-lg text-primary" />{title}</h3>
+                    <Button kind="ghost" aria-label={t('Close')} onClick={onClose}><Icon name="x" /></Button>
+                </div>
+                {children}
+            </div>
+            <form method="dialog" className="modal-backdrop"><button aria-label={t('Close')} /></form>
+        </dialog>
+    )
+}

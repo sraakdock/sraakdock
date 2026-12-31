@@ -1,8 +1,8 @@
 import { useQuery } from '@tanstack/react-query'
-import { useState } from 'react'
+import { Fragment, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import { api, type Node, type Registry, type System } from '../api'
-import { Button, Card, Field, Pill, Status, bytes, useAction, Input, Select, TextArea, Icon } from '../ui'
+import { Alert, Button, Card, Field, Modal, Pill, Status, Terminal, bytes, useAction, Input, Select, TextArea, Icon } from '../ui'
 
 export default function Cluster() {
     return (
@@ -16,49 +16,139 @@ export default function Cluster() {
 function Nodes() {
     const { t } = useTranslation()
     const nodes = useQuery({ queryKey: ['nodes'], queryFn: () => api<Node[]>('GET', '/nodes'), refetchInterval: 5000 })
-    const blank = { host: '', port: 22, user: 'root', privateKey: '', role: 'worker' }
-    const [form, setForm] = useState(blank)
-    const add = useAction(() => api('POST', '/nodes', form), () => setForm(blank))
     const remove = useAction((id: string) => api('DELETE', `/nodes/${id}`))
+    const [adding, setAdding] = useState(false)
+    const byName = (a: Node, b: Node) => a.hostname.localeCompare(b.hostname)
+    const managers = (nodes.data ?? []).filter((n) => n.role === 'manager').sort(byName)
+    const workers = (nodes.data ?? []).filter((n) => n.role !== 'manager').sort(byName)
     return (
-        <>
-            <Card icon="hard-drives" title={t('Servers')}>
-                <div className="overflow-x-auto"><table className="table table-sm">
-                    <thead><tr><th>{t('Name')}</th><th>{t('Role')}</th><th>{t('Address')}</th><th>{t('Resources')}</th><th>{t('State')}</th><th></th></tr></thead>
-                    <tbody>
-                        {nodes.data?.map((n) => (
-                            <tr key={n.id}>
-                                <td><Icon name="hard-drive" className="mr-2 opacity-60" />{n.hostname} {n.current && <Pill value={t('this server')} />}</td>
-                                <td>{n.role}</td>
-                                <td>{n.address}</td>
-                                <td>{n.cpus} CPU · {bytes(n.memory)}</td>
-                                <td><Pill value={n.state} /></td>
-                                <td className="text-right">
-                                    {!n.current && n.role === 'worker' && (
-                                        <Button icon="trash" kind="ghost" onClick={() => confirm(t('Remove this server from the cluster?')) && remove.run(n.id)}>{t('Remove')}</Button>
-                                    )}
-                                </td>
-                            </tr>
-                        ))}
-                    </tbody>
-                </table></div>
-                <Status action={remove} />
-            </Card>
-            <Card icon="plus-circle" title={t('Add a server')}>
-                <p className="text-sm opacity-60">{t('The server needs Docker installed, and a push registry must be set. The SSH key is used once and not stored.')}</p>
-                <div className="grid gap-3 sm:grid-cols-4">
-                    <Field label={t('IP address')}><Input value={form.host} onChange={(e) => setForm({ ...form, host: e.target.value })} /></Field>
-                    <Field label={t('SSH port')}><Input type="number" value={form.port} onChange={(e) => setForm({ ...form, port: Number(e.target.value) })} /></Field>
-                    <Field label={t('SSH user')}><Input value={form.user} onChange={(e) => setForm({ ...form, user: e.target.value })} /></Field>
-                    <Field label={t('Role')}>
-                        <Select value={form.role} onChange={(e) => setForm({ ...form, role: e.target.value })}><option>worker</option><option>manager</option></Select>
-                    </Field>
+        <Card icon="share-network" title={t('Servers')} actions={<Button icon="plus" onClick={() => setAdding(true)}>{t('Add server')}</Button>}>
+            {nodes.error && <Alert>{nodes.error.message}</Alert>}
+            <div className="flex flex-wrap gap-4 text-xs opacity-70">
+                <span className="flex items-center gap-1.5"><Icon name="crown-simple" className="text-primary" />{t('Manager: runs the cluster')}</span>
+                <span className="flex items-center gap-1.5"><Icon name="hard-drive" />{t('Worker: runs apps')}</span>
+            </div>
+            <Topology managers={managers} workers={workers}
+                onRemove={(n) => confirm(`${t('Remove this server from the cluster?')} ${n.hostname}`) && remove.run(n.id)} />
+            <Status action={remove} />
+            {adding && <AddServer onClose={() => setAdding(false)} />}
+        </Card>
+    )
+}
+
+/** Managers on top, linked to each other, with every worker hanging below them. */
+function Topology({ managers, workers, onRemove }: { managers: Node[]; workers: Node[]; onRemove: (n: Node) => void }) {
+    const line = 'absolute border-primary/50'
+    return (
+        <div className="overflow-x-auto py-2">
+            <div className="mx-auto flex w-full flex-col items-center sm:w-max">
+                <div className="flex w-full flex-col items-center sm:w-auto sm:flex-row">
+                    {managers.map((n, i) => (
+                        <Fragment key={n.id}>
+                            {i > 0 && <div className="h-5 border-l-2 border-primary/50 sm:h-0 sm:w-8 sm:border-t-2 sm:border-l-0" />}
+                            <NodeCard node={n} />
+                        </Fragment>
+                    ))}
                 </div>
-                <Field label={t('SSH private key')}><TextArea rows={4} value={form.privateKey} onChange={(e) => setForm({ ...form, privateKey: e.target.value })} /></Field>
-                <Button icon="plus" disabled={!form.host || !form.privateKey || add.busy} onClick={() => add.run()}>{t('Add server')}</Button>
-                <Status action={add} done={t('Server added.')} />
-            </Card>
-        </>
+                {workers.length > 0 && (
+                    <>
+                        <div className="h-6 border-l-2 border-primary/50" />
+                        <ul className="flex w-full flex-col items-center sm:w-auto sm:flex-row sm:items-start">
+                            {workers.map((n, i) => (
+                                <li key={n.id} className="relative flex w-full justify-center pt-4 sm:w-auto sm:px-3 sm:pt-6">
+                                    {/* Stacked on phones: a short link from the card above. */}
+                                    <span className={`${line} top-0 left-1/2 h-4 border-l-2 sm:h-6`} />
+                                    {/* Side by side: the bar joining this worker to its neighbours. */}
+                                    <span className={`${line} top-0 hidden border-t-2 sm:block ${i === 0 ? 'left-1/2' : 'left-0'} ${i === workers.length - 1 ? 'right-1/2' : 'right-0'}`} />
+                                    <NodeCard node={n} onRemove={n.current ? undefined : () => onRemove(n)} />
+                                </li>
+                            ))}
+                        </ul>
+                    </>
+                )}
+            </div>
+        </div>
+    )
+}
+
+function NodeCard({ node: n, onRemove }: { node: Node; onRemove?: () => void }) {
+    const { t } = useTranslation()
+    const manager = n.role === 'manager'
+    const ready = n.state === 'ready'
+    return (
+        <div className={`w-full max-w-64 rounded-box border-2 p-3 sm:w-60 ${manager ? 'border-primary bg-primary/10' : 'border-base-300 bg-base-200'}`}>
+            <div className="flex items-center justify-between gap-2">
+                <span className={`badge badge-sm gap-1 ${manager ? 'badge-primary' : 'badge-outline'}`}>
+                    <Icon name={manager ? 'crown-simple' : 'hard-drive'} />{manager ? t('Manager') : t('Worker')}
+                </span>
+                <span className="flex items-center gap-1.5 text-xs">
+                    <span className={`status ${ready ? 'status-success' : 'status-error'}`} />{n.state}
+                </span>
+            </div>
+            <div className="mt-2 font-mono text-lg font-bold">{n.address}</div>
+            <div className="truncate font-mono text-xs opacity-80" title={n.hostname}>{n.hostname}</div>
+            <div className="mt-1 text-xs opacity-60">{n.cpus} CPU · {bytes(n.memory)} · Docker {n.engine}</div>
+            <div className="mt-2 flex min-h-8 flex-wrap items-center gap-1">
+                {n.current && <Pill value={t('this server')} />}
+                {n.leader && <Pill value={t('leader')} />}
+                {!manager && onRemove && <Button kind="ghost" icon="trash" className="ml-auto" onClick={onRemove}>{t('Remove')}</Button>}
+            </div>
+        </div>
+    )
+}
+
+function AddServer({ onClose }: { onClose: () => void }) {
+    const { t } = useTranslation()
+    const [form, setForm] = useState({ host: '', port: 22, user: 'root', privateKey: '', role: 'worker' })
+    const [ownKey, setOwnKey] = useState(false)
+    const [copied, setCopied] = useState(false)
+    const system = useQuery({ queryKey: ['system'], queryFn: () => api<System>('GET', '/system') })
+    const key = useQuery({ queryKey: ['node-key'], queryFn: () => api<{ publicKey: string }>('GET', '/nodes/key') })
+    const add = useAction(() => api('POST', '/nodes', { ...form, privateKey: ownKey ? form.privateKey : '' }), onClose)
+    const command = key.data ? `mkdir -p ~/.ssh && echo '${key.data.publicKey}' >> ~/.ssh/authorized_keys` : '…'
+    const ready = !!form.host && (ownKey ? !!form.privateKey : !!key.data)
+    return (
+        <Modal icon="plus-circle" title={t('Add a server')} onClose={onClose}>
+            <p className="text-sm opacity-60">{t('The server needs Docker installed.')}</p>
+            {system.data && !system.data.defaultRegistry && (
+                <Alert kind="warning">{t('First choose a push registry below, so the new server can pull your apps.')}</Alert>
+            )}
+            <form className="space-y-3" onSubmit={(e) => { e.preventDefault(); add.run() }}>
+                <div className="grid gap-3 sm:grid-cols-2">
+                    <Field label={t('IP address')}><Input required value={form.host} onChange={(e) => setForm({ ...form, host: e.target.value })} /></Field>
+                    <Field label={t('Role')}>
+                        <Select value={form.role} onChange={(e) => setForm({ ...form, role: e.target.value })}>
+                            <option value="worker">{t('Worker')}</option>
+                            <option value="manager">{t('Manager')}</option>
+                        </Select>
+                    </Field>
+                    <Field label={t('SSH user')}><Input value={form.user} onChange={(e) => setForm({ ...form, user: e.target.value })} /></Field>
+                    <Field label={t('SSH port')}><Input type="number" value={form.port} onChange={(e) => setForm({ ...form, port: Number(e.target.value) })} /></Field>
+                </div>
+                <div className="join w-full">
+                    <Button icon="key" className="join-item flex-1" kind={ownKey ? 'secondary' : 'primary'} onClick={() => setOwnKey(false)}>{t('Use our public key')}</Button>
+                    <Button icon="lock-key" className="join-item flex-1" kind={ownKey ? 'primary' : 'secondary'} onClick={() => setOwnKey(true)}>{t('Paste a private key')}</Button>
+                </div>
+                {ownKey ? (
+                    <Field label={t('SSH private key')} hint={t('Used once and not stored. It must not have a passphrase.')}>
+                        <TextArea rows={5} value={form.privateKey} onChange={(e) => setForm({ ...form, privateKey: e.target.value })} />
+                    </Field>
+                ) : (
+                    <div className="space-y-2">
+                        <p className="text-sm">{t('Run this on the new server, as the SSH user above:')}</p>
+                        <Terminal title="shell">{command}</Terminal>
+                        <Button kind="secondary" icon={copied ? 'check' : 'copy'} disabled={!key.data}
+                            onClick={() => navigator.clipboard.writeText(command).then(() => setCopied(true))}>
+                            {copied ? t('Copied') : t('Copy command')}
+                        </Button>
+                        <p className="text-xs opacity-60">{t('This key stays with sraakdock. After the server has joined, you can delete the line from authorized_keys.')}</p>
+                        {key.error && <Alert>{key.error.message}</Alert>}
+                    </div>
+                )}
+                <Button type="submit" icon="plug" className="w-full" disabled={!ready || add.busy}>{t('Connect and add')}</Button>
+                <Status action={add} />
+            </form>
+        </Modal>
     )
 }
 

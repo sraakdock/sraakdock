@@ -69,7 +69,8 @@ paths:
   /api/v1/registries/self: { post: { summary: Enable the self-hosted registry, responses: { "200": { description: OK } } } }
   /api/v1/nodes:
     get: { summary: List swarm nodes, responses: { "200": { description: OK, content: { application/json: { schema: { type: array, items: { $ref: "#/components/schemas/Node" } } } } } } }
-    post: { summary: "Join a server {host, port, user, privateKey, role}", responses: { "200": { description: OK } } }
+    post: { summary: "Join a server {host, port, user, privateKey, role}; an empty privateKey uses the key from /nodes/key", responses: { "200": { description: OK } } }
+  /api/v1/nodes/key: { get: { summary: Public SSH key to authorize on a server before joining it, responses: { "200": { description: OK, content: { application/json: { schema: { type: object, required: [publicKey], properties: { publicKey: { type: string } } } } } } } } }
   /api/v1/nodes/{id}: { delete: { summary: Remove a worker, responses: { "200": { description: OK } } } }
 components:
   schemas:

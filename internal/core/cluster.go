@@ -3,6 +3,9 @@ package core
 import (
 	"bytes"
 	"context"
+	"crypto/ed25519"
+	"crypto/rand"
+	"encoding/pem"
 	"fmt"
 	"net"
 	"regexp"
@@ -14,6 +17,8 @@ import (
 	"github.com/moby/moby/api/types/swarm"
 	"github.com/moby/moby/client"
 	"golang.org/x/crypto/ssh"
+
+	"github.com/sraakdock/sraakdock/internal/model"
 )
 
 type Node struct {
@@ -64,8 +69,47 @@ type NewNode struct {
 
 var hostRe = regexp.MustCompile(`^[A-Za-z0-9.:-]+$`)
 
+// nodeSigner returns this installation's own SSH key, creating it on first use.
+func (c *Core) nodeSigner() (ssh.Signer, error) {
+	var sealed string
+	err := c.Store.UpdateSettings(func(s *model.Settings) error {
+		if s.NodeKeyEnc == "" {
+			_, priv, err := ed25519.GenerateKey(rand.Reader)
+			if err != nil {
+				return err
+			}
+			block, err := ssh.MarshalPrivateKey(priv, "sraakdock")
+			if err != nil {
+				return err
+			}
+			s.NodeKeyEnc = c.Box.Seal(string(pem.EncodeToMemory(block)))
+		}
+		sealed = s.NodeKeyEnc
+		return nil
+	})
+	if err != nil {
+		return nil, err
+	}
+	key, err := c.Box.Open(sealed)
+	if err != nil {
+		return nil, err
+	}
+	return ssh.ParsePrivateKey([]byte(key))
+}
+
+// NodePublicKey is the authorized_keys line to add on a server before joining it.
+func (c *Core) NodePublicKey() (string, error) {
+	signer, err := c.nodeSigner()
+	if err != nil {
+		return "", err
+	}
+	line := strings.TrimSpace(string(ssh.MarshalAuthorizedKey(signer.PublicKey())))
+	return line + " sraakdock", nil
+}
+
 // AddNode joins a server that has Docker installed to the swarm over SSH.
-// The key is used once and not stored.
+// A private key given here is used once and not stored; without one, the
+// installation's own key is used.
 func (c *Core) AddNode(ctx context.Context, n NewNode) error {
 	if !hostRe.MatchString(n.Host) {
 		return Invalid("invalid host")
@@ -86,8 +130,12 @@ func (c *Core) AddNode(ctx context.Context, n NewNode) error {
 	if s.DefaultRegistry == "" {
 		return Invalid("choose a default push registry first, so other servers can pull your images")
 	}
-	signer, err := ssh.ParsePrivateKey([]byte(strings.TrimSpace(strings.ReplaceAll(n.PrivateKey, "\r\n", "\n")) + "\n"))
-	if err != nil {
+	var signer ssh.Signer
+	if key := strings.TrimSpace(strings.ReplaceAll(n.PrivateKey, "\r\n", "\n")); key == "" {
+		if signer, err = c.nodeSigner(); err != nil {
+			return err
+		}
+	} else if signer, err = ssh.ParsePrivateKey([]byte(key + "\n")); err != nil {
 		return Invalid("cannot read the private key (it must be an OpenSSH key without a passphrase): %v", err)
 	}
 	info, err := c.Docker.API.SwarmInspect(ctx, client.SwarmInspectOptions{})

@@ -411,6 +411,10 @@ func (s *Server) routes() []route {
 		{"GET /api/v1/nodes", sessionAuth, func(_ http.ResponseWriter, r *http.Request) (any, error) {
 			return c.Nodes(r.Context())
 		}},
+		{"GET /api/v1/nodes/key", sessionAuth, func(_ http.ResponseWriter, r *http.Request) (any, error) {
+			key, err := c.NodePublicKey()
+			return map[string]string{"publicKey": key}, err
+		}},
 		{"POST /api/v1/nodes", sessionAuth, func(w http.ResponseWriter, r *http.Request) (any, error) {
 			q, err := decode[core.NewNode](w, r)
 			if err != nil {

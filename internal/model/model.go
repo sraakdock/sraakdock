@@ -150,4 +150,6 @@ type Settings struct {
 	CertbotImage    string          `json:"certbotImage"`
 	DefaultRegistry string          `json:"defaultRegistry"`
 	Cleanup         CleanupSchedule `json:"cleanup"`
+	// NodeKeyEnc is the SSH private key offered for joining servers.
+	NodeKeyEnc string `json:"nodeKeyEnc"`
 }
