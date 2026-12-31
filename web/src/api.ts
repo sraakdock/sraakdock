@@ -42,3 +42,4 @@ export async function api<T = unknown>(method: string, path: string, body?: unkn
     if (!res.ok) throw new Error(data.error ?? res.statusText)
     return data as T
 }
+export type DynamicStatus = S['DynamicStatus']

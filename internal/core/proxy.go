@@ -105,14 +105,6 @@ func (c *Core) proxyFiles() (map[string]string, error) {
 		}
 	}
 
-	// Which hostnames nginx can answer for itself, and which wildcards there are.
-	var local, wildcards []string
-	if root.SSL && root.Domain != "" {
-		local = append(local, root.Domain)
-	}
-	if registry != nil {
-		local = append(local, hostOnly(registry.Domain))
-	}
 	for _, a := range apps {
 		if a.NotExposed {
 			continue
@@ -129,16 +121,6 @@ func (c *Core) proxyFiles() (map[string]string, error) {
 			return nil, fmt.Errorf("app %s: %w", a.Name, err)
 		}
 		files["conf.d/app-"+a.Name+".conf"] = out
-		for _, srv := range view.Servers {
-			if srv.Wildcard {
-				wildcards = append(wildcards, srv.Domain)
-			} else if srv.SSL {
-				local = append(local, srv.Domain)
-			}
-		}
-	}
-	if len(wildcards) > 0 {
-		proxy.FrontTLS(files, fmt.Sprintf("%s:%d", config.ControlService, config.OnDemandPort), wildcards, local)
 	}
 	return files, nil
 }
@@ -169,9 +151,6 @@ func (c *Core) appProxy(s model.Settings, a *model.App) (proxy.App, error) {
 		// HTTPS is always used where there is a certificate.
 		srv := proxy.Server{Domain: d.Domain, SSL: d.SSL, ForceSSL: d.SSL}
 		srv.CertPath, srv.KeyPath = certPaths(d.Domain)
-		if strings.HasPrefix(d.Domain, "*.") {
-			srv.Wildcard, srv.SSL, srv.ForceSSL = true, false, false
-		}
 		if a.RedirectDomain != "" && d.Domain != a.RedirectDomain {
 			scheme := "$scheme"
 			if redirectSSL {

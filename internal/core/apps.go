@@ -97,22 +97,23 @@ func (c *Core) CreateApp(ctx context.Context, name, projectID string) (*model.Ap
 
 // AppUpdate is the editable configuration of an app.
 type AppUpdate struct {
-	ProjectID         string           `json:"projectId"`
-	Description       string           `json:"description"`
-	Tags              []string         `json:"tags"`
-	InstanceCount     uint64           `json:"instanceCount"`
-	NotExposed        bool             `json:"notExposed"`
-	ContainerHTTPPort uint32           `json:"containerHttpPort"`
-	Websocket         bool             `json:"websocket"`
-	NodeID            string           `json:"nodeId"`
-	EnvVars           []model.KeyValue `json:"envVars"`
-	EnvInBuild        bool             `json:"envInBuild"`
-	Volumes           []model.Volume   `json:"volumes"`
-	Ports             []model.Port     `json:"ports"`
-	RedirectDomain    string           `json:"redirectDomain"`
-	RedirectCode      int              `json:"redirectCode"`
-	NginxTemplate     string           `json:"nginxTemplate"`
-	ServiceOverride   string           `json:"serviceOverride"`
+	ProjectID         string               `json:"projectId"`
+	Description       string               `json:"description"`
+	Tags              []string             `json:"tags"`
+	InstanceCount     uint64               `json:"instanceCount"`
+	NotExposed        bool                 `json:"notExposed"`
+	ContainerHTTPPort uint32               `json:"containerHttpPort"`
+	Websocket         bool                 `json:"websocket"`
+	NodeID            string               `json:"nodeId"`
+	EnvVars           []model.KeyValue     `json:"envVars"`
+	EnvInBuild        bool                 `json:"envInBuild"`
+	Volumes           []model.Volume       `json:"volumes"`
+	Ports             []model.Port         `json:"ports"`
+	DynamicDomains    model.DynamicDomains `json:"dynamicDomains"`
+	RedirectDomain    string               `json:"redirectDomain"`
+	RedirectCode      int                  `json:"redirectCode"`
+	NginxTemplate     string               `json:"nginxTemplate"`
+	ServiceOverride   string               `json:"serviceOverride"`
 	BasicAuth         *struct {
 		User     string `json:"user"`
 		Password string `json:"password"` // empty keeps the current password
@@ -163,10 +164,18 @@ func (u *AppUpdate) validate(a *model.App, s model.Settings) error {
 			return Invalid("invalid port protocol or publish mode")
 		}
 	}
+	if u.DynamicDomains.Enabled {
+		if err := validDomainPath(u.DynamicDomains.Path); err != nil {
+			return err
+		}
+		if _, err := parseInterval(u.DynamicDomains.Interval); err != nil {
+			return err
+		}
+	}
 	if u.RedirectDomain != "" {
 		ok := u.RedirectDomain == DefaultDomain(s, a.Name) ||
 			slices.ContainsFunc(a.Domains, func(d model.Domain) bool { return d.Domain == u.RedirectDomain })
-		if !ok || strings.HasPrefix(u.RedirectDomain, "*.") {
+		if !ok {
 			return Invalid("redirect domain must be one of the app's domains")
 		}
 	}
@@ -227,6 +236,11 @@ func (c *Core) UpdateApp(ctx context.Context, name string, u AppUpdate) (*model.
 	a.EnvVars, a.Volumes, a.Ports = env, nonNil(u.Volumes), nonNil(u.Ports)
 	a.EnvInBuild = u.EnvInBuild
 	a.RedirectDomain, a.RedirectCode = u.RedirectDomain, u.RedirectCode
+	a.DynamicDomains = u.DynamicDomains
+	if !a.DynamicDomains.Enabled {
+		a.Domains = slices.DeleteFunc(slices.Clone(a.Domains), func(d model.Domain) bool { return d.Dynamic })
+		dropRedirect(s, a)
+	}
 	a.NginxTemplate, a.ServiceOverride = u.NginxTemplate, u.ServiceOverride
 	// A volume lives on one server, so the app has to stay there.
 	if len(a.Volumes) > 0 && a.NodeID == "" {
@@ -555,18 +569,10 @@ func (c *Core) DeleteApps(ctx context.Context, names []string, withVolumes bool)
 }
 
 // AddDomain attaches a custom domain that already points to this server.
-// A wildcard (*.example.com) serves every hostname under it, each getting a
-// certificate on its first visit.
 func (c *Core) AddDomain(ctx context.Context, app, domain string) error {
-	name, wildcard := strings.CutPrefix(strings.TrimSpace(domain), "*.")
-	name, err := cleanDomain(name)
+	domain, err := cleanDomain(domain)
 	if err != nil {
 		return err
-	}
-	domain, probe := name, name
-	if wildcard {
-		// Any name under it shows whether the wildcard record points here.
-		domain, probe = "*."+name, "sd-"+strings.ToLower(secure.Token(6))+"."+name
 	}
 	c.mu.Lock()
 	defer c.mu.Unlock()
@@ -581,13 +587,10 @@ func (c *Core) AddDomain(ctx context.Context, app, domain string) error {
 	if err := c.domainFree(s, domain); err != nil {
 		return err
 	}
-	if wildcard && name == s.RootDomain {
-		return Conflict("%s is how app subdomains are served", domain)
-	}
-	if err := c.verifyDomain(ctx, probe); err != nil {
+	if err := c.verifyDomain(ctx, domain); err != nil {
 		return err
 	}
-	a.Domains = append(a.Domains, model.Domain{Domain: domain, SSL: wildcard})
+	a.Domains = append(a.Domains, model.Domain{Domain: domain})
 	if err := c.Store.PutApp(a); err != nil {
 		return err
 	}
@@ -601,14 +604,13 @@ func (c *Core) RemoveDomain(ctx context.Context, app, domain string) error {
 	if err != nil {
 		return err
 	}
-	// Removing a wildcard also removes the hostnames it added.
-	a.Domains = slices.DeleteFunc(a.Domains, func(d model.Domain) bool {
-		gone := d.Domain == domain || d.Wildcard == domain
-		if gone && a.RedirectDomain == d.Domain {
-			a.RedirectDomain = ""
-		}
-		return gone
-	})
+	if slices.ContainsFunc(a.Domains, func(d model.Domain) bool { return d.Domain == domain && d.Dynamic }) {
+		return Invalid("%s comes from the app's own list; remove it there", domain)
+	}
+	a.Domains = slices.DeleteFunc(a.Domains, func(d model.Domain) bool { return d.Domain == domain })
+	if a.RedirectDomain == domain {
+		a.RedirectDomain = ""
+	}
 	if err := c.Store.PutApp(a); err != nil {
 		return err
 	}
@@ -633,8 +635,6 @@ func (c *Core) EnableAppSSL(ctx context.Context, app, domain string) error {
 			return Invalid("set the root domain first")
 		}
 		domain, mark = d, func() { a.SubdomainSSL = true }
-	} else if strings.HasPrefix(domain, "*.") {
-		return Invalid("certificates under a wildcard are issued on each name's first visit")
 	} else {
 		i := slices.IndexFunc(a.Domains, func(x model.Domain) bool { return x.Domain == domain })
 		if i < 0 {

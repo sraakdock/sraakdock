@@ -129,7 +129,7 @@ def site(text):
     return f"FROM nginx:1.29-alpine\nRUN echo '{text}' > /usr/share/nginx/html/index.html\n"
 
 
-KEYS = ["projectId", "description", "tags", "instanceCount", "notExposed", "containerHttpPort", "websocket",
+KEYS = ["projectId", "description", "tags", "instanceCount", "notExposed", "containerHttpPort", "websocket", "dynamicDomains",
         "nodeId", "envVars", "envInBuild", "volumes", "ports", "redirectDomain", "redirectCode", "nginxTemplate", "serviceOverride"]
 
 

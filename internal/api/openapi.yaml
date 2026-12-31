@@ -7,6 +7,8 @@ info:
     endpoints also accept an app's token in `X-Sraakdock-App-Token`.
     Errors are `{"error": "message"}` with a 4xx or 5xx status.
 paths:
+  /api/v1/apps/{name}/dynamic-domains: { get: { summary: "Domains the app lists, and their certificates", responses: { "200": { description: OK, content: { application/json: { schema: { $ref: "#/components/schemas/DynamicStatus" } } } } } } }
+  /api/v1/apps/{name}/dynamic-domains/fetch: { post: { summary: "Fetch the app's domain list now", responses: { "200": { description: OK, content: { application/json: { schema: { $ref: "#/components/schemas/DynamicStatus" } } } } } } }
   /api/v1/health: { get: { summary: Liveness and version, responses: { "200": { description: OK } } } }
   /api/v1/auth/login: { post: { summary: "Log in with {password, otp}", responses: { "200": { description: "{token} or {otpRequired: true}" } } } }
   /api/v1/auth/logout: { post: { summary: End this session, responses: { "200": { description: OK } } } }
@@ -94,10 +96,12 @@ components:
     KeyValue: { type: object, required: [key, value], properties: { key: { type: string }, value: { type: string, description: "Always empty in responses for a secret; send empty to keep it" }, secret: { type: boolean } } }
     Volume: { type: object, required: [containerPath], properties: { containerPath: { type: string }, volumeName: { type: string }, hostPath: { type: string }, readOnly: { type: boolean } } }
     Port: { type: object, required: [containerPort, hostPort], properties: { containerPort: { type: integer }, hostPort: { type: integer }, protocol: { type: string }, publishMode: { type: string } } }
-    Domain: { type: object, required: [domain, ssl], properties: { domain: { type: string }, ssl: { type: boolean }, wildcard: { type: string }, issuedAt: { type: integer } } }
+    Domain: { type: object, required: [domain, ssl], properties: { domain: { type: string }, ssl: { type: boolean }, dynamic: { type: boolean } } }
+    DynamicDomains: { type: object, required: [enabled, path, interval], properties: { enabled: { type: boolean }, path: { type: string }, interval: { type: string, description: "60s, 10m, 1h or 1d" } } }
+    DynamicStatus: { type: object, required: [lastFetch, error, domains], properties: { lastFetch: { type: string }, error: { type: string }, domains: { type: array, items: { type: object, required: [domain, ssl, error], properties: { domain: { type: string }, ssl: { type: boolean }, error: { type: string } } } } } }
     AppConfig:
       type: object
-      required: [projectId, description, tags, instanceCount, notExposed, containerHttpPort, websocket, nodeId, envVars, envInBuild, volumes, ports, redirectDomain, redirectCode, nginxTemplate, serviceOverride]
+      required: [projectId, description, tags, instanceCount, notExposed, containerHttpPort, websocket, nodeId, envVars, envInBuild, volumes, ports, redirectDomain, redirectCode, nginxTemplate, serviceOverride, dynamicDomains]
       properties:
         projectId: { type: string }
         description: { type: string }
@@ -115,6 +119,7 @@ components:
         redirectCode: { type: integer }
         nginxTemplate: { type: string }
         serviceOverride: { type: string }
+        dynamicDomains: { $ref: "#/components/schemas/DynamicDomains" }
     AppUpdate:
       allOf:
         - { $ref: "#/components/schemas/AppConfig" }

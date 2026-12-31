@@ -56,9 +56,12 @@ type Core struct {
 	wake    chan struct{}
 	cron    *cron.Cron
 
-	onDemand onDemandState
-	// issueOverride replaces certificate requests in tests.
-	issueOverride func(context.Context, string) error
+	dynamic dynamicState
+	// Replaced in tests.
+	appBase        func(*model.App) string
+	proxyOverride  func() error
+	verifyOverride func(context.Context, string) error
+	issueOverride  func(context.Context, string) error
 }
 
 func New(cfg *config.Config, st *store.Store, d *docker.Docker, box *secure.Box, log *slog.Logger) *Core {
@@ -120,6 +123,7 @@ func (c *Core) Start(ctx context.Context) error {
 	}
 	go c.collectMetrics(ctx)
 	go c.buildWorker(ctx)
+	go c.runDynamic(ctx)
 	go c.every(ctx, 12*time.Hour, "certificate renewal", c.RenewCerts)
 	c.scheduleCleanup()
 	return nil

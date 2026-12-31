@@ -4,6 +4,78 @@
  */
 
 export interface paths {
+    "/api/v1/apps/{name}/dynamic-domains": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Domains the app lists, and their certificates */
+        get: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["DynamicStatus"];
+                    };
+                };
+            };
+        };
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/apps/{name}/dynamic-domains/fetch": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Fetch the app's domain list now */
+        post: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["DynamicStatus"];
+                    };
+                };
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/health": {
         parameters: {
             query?: never;
@@ -1919,8 +1991,22 @@ export interface components {
         Domain: {
             domain: string;
             ssl: boolean;
-            wildcard?: string;
-            issuedAt?: number;
+            dynamic?: boolean;
+        };
+        DynamicDomains: {
+            enabled: boolean;
+            path: string;
+            /** @description 60s, 10m, 1h or 1d */
+            interval: string;
+        };
+        DynamicStatus: {
+            lastFetch: string;
+            error: string;
+            domains: {
+                domain: string;
+                ssl: boolean;
+                error: string;
+            }[];
         };
         AppConfig: {
             projectId: string;
@@ -1939,6 +2025,7 @@ export interface components {
             redirectCode: number;
             nginxTemplate: string;
             serviceOverride: string;
+            dynamicDomains: components["schemas"]["DynamicDomains"];
         };
         AppUpdate: components["schemas"]["AppConfig"] & {
             basicAuth: null | {

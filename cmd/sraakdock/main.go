@@ -164,16 +164,6 @@ func serve() error {
 	if err := c.Start(ctx); err != nil {
 		return fmt.Errorf("starting: %w", err)
 	}
-	if tlsLn, err := net.Listen("tcp", fmt.Sprintf(":%d", config.OnDemandPort)); err != nil {
-		// Only certificates for wildcard domains depend on it.
-		log.Error("listening for on-demand certificates", "error", err)
-	} else {
-		go func() {
-			if err := c.ServeOnDemand(ctx, tlsLn); err != nil {
-				log.Error("serving on-demand certificates", "error", err)
-			}
-		}()
-	}
 	if boot != nil && boot.SSL && boot.DashboardDomain != "" {
 		go func() {
 			if err := c.EnableDashboardSSL(ctx, boot.Email); err != nil {

@@ -70,14 +70,18 @@ choose. In an app's Deployment tab, pick a repository and branch; every push to
 that branch builds and deploys it. Changing the dashboard domain breaks the
 connection: disconnect, delete the app on GitHub and connect again.
 
-## Wildcard domains
+## Dynamic domains
 
-Add `*.example.com` to an app once an `A` record for `*.example.com` points to
-the server. No wildcard certificate is requested: each hostname gets its own on
-its first visit, then appears in the app's domain list. To stay within Let's
-Encrypt's limits, a wildcard adds at most 40 names a week, and at most 10
-certificates are requested per hour across all wildcards. Anyone can visit any
-name under the wildcard, so your app should reject names it doesn't know.
+For apps that serve their customers' domains. On the app's **HTTP** tab, enable
+**Dynamic domains** and give a path the app serves, such as `/domains`, and an
+interval (`60s`, `10m`, `1h`, `1d`). The path returns a JSON array:
+
+    ["shop.example.com", "store.example.org"]
+
+sraakdock asks the app directly inside the Docker network. A listed domain gets
+a certificate once it points to the server; one no longer listed is removed. If
+a fetch fails, the last list stays. The path is also reachable through the app's
+public domains, so make it answer only requests whose `Host` starts with `sd-`.
 
 ## Limits
 

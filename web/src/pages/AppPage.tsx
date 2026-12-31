@@ -16,7 +16,7 @@ function toDraft(a: App): AppUpdate {
         projectId: a.projectId, description: a.description, tags: a.tags, instanceCount: a.instanceCount,
         notExposed: a.notExposed, containerHttpPort: a.containerHttpPort, websocket: a.websocket,
         nodeId: a.nodeId, envVars: a.envVars, envInBuild: a.envInBuild, volumes: a.volumes, ports: a.ports, redirectDomain: a.redirectDomain,
-        redirectCode: a.redirectCode, nginxTemplate: a.nginxTemplate, serviceOverride: a.serviceOverride,
+        redirectCode: a.redirectCode, nginxTemplate: a.nginxTemplate, serviceOverride: a.serviceOverride, dynamicDomains: a.dynamicDomains,
         basicAuth: a.basicAuth ? { user: a.basicAuth.user, password: '' } : null,
         git: a.git ? { repo: a.git.repo, branch: a.git.branch, user: a.git.user, password: '', sshKey: '', github: a.git.github } : null,
     }

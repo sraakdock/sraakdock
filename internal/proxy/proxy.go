@@ -8,7 +8,6 @@ import (
 	"maps"
 	"os"
 	"path/filepath"
-	"slices"
 	"strings"
 	"text/template"
 )
@@ -37,7 +36,7 @@ type Registry struct {
 
 type Server struct {
 	Domain, CertPath, KeyPath, RedirectTo string
-	SSL, ForceSSL, Wildcard               bool
+	SSL, ForceSSL                         bool
 }
 
 type App struct {
@@ -57,32 +56,6 @@ func Render(tmpl string, data any) (string, error) {
 		return "", fmt.Errorf("nginx template: %w", err)
 	}
 	return b.String(), nil
-}
-
-// FrontTLS puts a TLS router on port 443, for certificates issued on demand:
-// hostnames under a wildcard that have no certificate yet (all but local) go to
-// issuer, everything else to nginx itself.
-func FrontTLS(files map[string]string, issuer string, wildcards, local []string) {
-	for name, content := range files {
-		files[name] = strings.ReplaceAll(content, "listen 443 ssl", "listen 127.0.0.1:8443 ssl proxy_protocol")
-	}
-	files["conf.d/00-front.conf"] = "set_real_ip_from 127.0.0.1;\nreal_ip_header proxy_protocol;\n"
-
-	var b strings.Builder
-	b.WriteString("\nstream {\n    resolver 127.0.0.11 valid=10s;\n    map_hash_bucket_size 128;\n" +
-		"    map $ssl_preread_server_name $sraakdock_tls {\n        hostnames;\n        default 127.0.0.1:8443;\n")
-	slices.Sort(wildcards)
-	slices.Sort(local)
-	for _, w := range wildcards {
-		fmt.Fprintf(&b, "        %s %s;\n", w, issuer)
-	}
-	// An exact name wins over a wildcard.
-	for _, d := range local {
-		fmt.Fprintf(&b, "        %s 127.0.0.1:8443;\n", d)
-	}
-	b.WriteString("    }\n    server {\n        listen 443;\n        ssl_preread on;\n        proxy_protocol on;\n" +
-		"        proxy_timeout 20m;\n        proxy_pass $sraakdock_tls;\n    }\n}\n")
-	files["nginx.conf"] += b.String()
 }
 
 // Runner tests and reloads the running nginx.

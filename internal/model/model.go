@@ -28,9 +28,15 @@ type Port struct {
 type Domain struct {
 	Domain string `json:"domain"`
 	SSL    bool   `json:"ssl"`
-	// Wildcard is set on a hostname added by visiting it under that wildcard.
-	Wildcard string `json:"wildcard,omitempty"`
-	IssuedAt int64  `json:"issuedAt,omitempty"`
+	// Dynamic domains come from the list the app serves.
+	Dynamic bool `json:"dynamic,omitempty"`
+}
+
+// DynamicDomains says where an app lists the domains it wants, and how often to ask.
+type DynamicDomains struct {
+	Enabled  bool   `json:"enabled"`
+	Path     string `json:"path"`
+	Interval string `json:"interval"` // such as 60s, 10m, 1h or 1d
 }
 
 type BasicAuth struct {
@@ -50,30 +56,31 @@ type GitRepo struct {
 }
 
 type App struct {
-	Name              string     `json:"name"`
-	ProjectID         string     `json:"projectId"`
-	Description       string     `json:"description"`
-	Tags              []string   `json:"tags"`
-	InstanceCount     uint64     `json:"instanceCount"`
-	NotExposed        bool       `json:"notExposed"`
-	ContainerHTTPPort uint32     `json:"containerHttpPort"`
-	Websocket         bool       `json:"websocket"`
-	NodeID            string     `json:"nodeId"`
-	EnvVars           []KeyValue `json:"envVars"`
-	EnvInBuild        bool       `json:"envInBuild"`
-	Volumes           []Volume   `json:"volumes"`
-	Ports             []Port     `json:"ports"`
-	SubdomainSSL      bool       `json:"subdomainSsl"`
-	Domains           []Domain   `json:"domains"`
-	RedirectDomain    string     `json:"redirectDomain"`
-	RedirectCode      int        `json:"redirectCode"`
-	BasicAuth         *BasicAuth `json:"basicAuth,omitempty"`
-	NginxTemplate     string     `json:"nginxTemplate"`
-	ServiceOverride   string     `json:"serviceOverride"`
-	DeployToken       string     `json:"deployToken"`
-	Git               *GitRepo   `json:"git,omitempty"`
-	DeployedVersion   int        `json:"deployedVersion"`
-	CreatedAt         time.Time  `json:"createdAt"`
+	Name              string         `json:"name"`
+	ProjectID         string         `json:"projectId"`
+	Description       string         `json:"description"`
+	Tags              []string       `json:"tags"`
+	InstanceCount     uint64         `json:"instanceCount"`
+	NotExposed        bool           `json:"notExposed"`
+	ContainerHTTPPort uint32         `json:"containerHttpPort"`
+	Websocket         bool           `json:"websocket"`
+	NodeID            string         `json:"nodeId"`
+	EnvVars           []KeyValue     `json:"envVars"`
+	EnvInBuild        bool           `json:"envInBuild"`
+	Volumes           []Volume       `json:"volumes"`
+	Ports             []Port         `json:"ports"`
+	SubdomainSSL      bool           `json:"subdomainSsl"`
+	Domains           []Domain       `json:"domains"`
+	DynamicDomains    DynamicDomains `json:"dynamicDomains"`
+	RedirectDomain    string         `json:"redirectDomain"`
+	RedirectCode      int            `json:"redirectCode"`
+	BasicAuth         *BasicAuth     `json:"basicAuth,omitempty"`
+	NginxTemplate     string         `json:"nginxTemplate"`
+	ServiceOverride   string         `json:"serviceOverride"`
+	DeployToken       string         `json:"deployToken"`
+	Git               *GitRepo       `json:"git,omitempty"`
+	DeployedVersion   int            `json:"deployedVersion"`
+	CreatedAt         time.Time      `json:"createdAt"`
 }
 
 type Project struct {
