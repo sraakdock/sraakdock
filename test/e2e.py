@@ -138,7 +138,7 @@ def update(app, expect=200, **changes):
     body = {k: cur[k] for k in KEYS}
     body["basicAuth"] = {"user": cur["basicAuth"]["user"], "password": ""} if cur["basicAuth"] else None
     g = cur["git"]
-    body["git"] = {"repo": g["repo"], "branch": g["branch"], "user": g["user"], "password": "", "sshKey": ""} if g else None
+    body["git"] = {"repo": g["repo"], "branch": g["branch"], "user": g["user"], "password": "", "sshKey": "", "github": g["github"]} if g else None
     body.update(changes)
     return api("PUT", f"/apps/{app}", body, expect=expect)
 

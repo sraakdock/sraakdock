@@ -5,6 +5,7 @@ import (
 	"context"
 	_ "embed"
 	"fmt"
+	"maps"
 	"os"
 	"path/filepath"
 	"strings"
@@ -61,6 +62,12 @@ func Render(tmpl string, data any) (string, error) {
 type Runner interface {
 	Test(ctx context.Context) error
 	Reload(ctx context.Context) error
+}
+
+// Unchanged reports whether dir already holds exactly these files.
+func Unchanged(dir string, files map[string]string) (bool, error) {
+	old, err := snapshot(dir)
+	return err == nil && maps.Equal(old, files), err
 }
 
 // Apply makes dir/nginx.conf and dir/conf.d match files (paths relative to dir).

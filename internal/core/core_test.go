@@ -173,3 +173,21 @@ func TestDiskLevel(t *testing.T) {
 		}
 	}
 }
+
+func TestProxyUnchanged(t *testing.T) {
+	dir := t.TempDir()
+	files := map[string]string{"nginx.conf": "a", "conf.d/x.conf": "b"}
+	if same, _ := proxy.Unchanged(dir, files); same {
+		t.Fatal("nothing is written yet")
+	}
+	if err := proxy.Apply(context.Background(), dir, files, &fakeNginx{}); err != nil {
+		t.Fatal(err)
+	}
+	if same, err := proxy.Unchanged(dir, files); !same || err != nil {
+		t.Fatal("the same files must not need a reload", err)
+	}
+	files["conf.d/x.conf"] = "c"
+	if same, _ := proxy.Unchanged(dir, files); same {
+		t.Fatal("a change must be seen")
+	}
+}

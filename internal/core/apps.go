@@ -300,7 +300,7 @@ func (c *Core) commitApp(ctx context.Context, a, old *model.App) error {
 	if err := c.Store.PutApp(a); err != nil {
 		return err
 	}
-	if err := c.ReloadProxy(ctx); err != nil {
+	if err := c.syncProxy(ctx); err != nil {
 		return restore(err)
 	}
 	if err := c.applyService(ctx, a); err != nil {

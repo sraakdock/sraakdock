@@ -22,15 +22,28 @@ func (n nginxRunner) exec(ctx context.Context, args ...string) error {
 func (n nginxRunner) Test(ctx context.Context) error   { return n.exec(ctx, "-t") }
 func (n nginxRunner) Reload(ctx context.Context) error { return n.exec(ctx, "-s", "reload") }
 
-// ReloadProxy regenerates the nginx configuration from the stored state.
-func (c *Core) ReloadProxy(ctx context.Context) error {
+// ReloadProxy regenerates the nginx configuration from the stored state and
+// reloads, which also picks up renewed certificates.
+func (c *Core) ReloadProxy(ctx context.Context) error { return c.applyProxy(ctx, true) }
+
+// syncProxy reloads only if the configuration changed. A reload closes open
+// HTTP/2 connections, and Safari then fails the dashboard's next request.
+func (c *Core) syncProxy(ctx context.Context) error { return c.applyProxy(ctx, false) }
+
+func (c *Core) applyProxy(ctx context.Context, always bool) error {
 	c.proxyMu.Lock()
 	defer c.proxyMu.Unlock()
 	files, err := c.proxyFiles()
 	if err != nil {
 		return err
 	}
-	return proxy.Apply(ctx, c.Cfg.Data("nginx"), files, nginxRunner{c})
+	dir := c.Cfg.Data("nginx")
+	if !always {
+		if same, err := proxy.Unchanged(dir, files); same || err != nil {
+			return err
+		}
+	}
+	return proxy.Apply(ctx, dir, files, nginxRunner{c})
 }
 
 func certPaths(domain string) (string, string) {
