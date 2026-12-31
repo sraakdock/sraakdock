@@ -126,8 +126,8 @@ function AddServer({ onClose }: { onClose: () => void }) {
                     <Field label={t('SSH port')}><Input type="number" value={form.port} onChange={(e) => setForm({ ...form, port: Number(e.target.value) })} /></Field>
                 </div>
                 <div className="join w-full">
-                    <Button icon="key" className="join-item flex-1" kind={ownKey ? 'secondary' : 'primary'} onClick={() => setOwnKey(false)}>{t('Use our public key')}</Button>
-                    <Button icon="lock-key" className="join-item flex-1" kind={ownKey ? 'primary' : 'secondary'} onClick={() => setOwnKey(true)}>{t('Paste a private key')}</Button>
+                    <Button icon="key" className="join-item flex-1" kind={ownKey ? 'secondary' : 'primary'} onClick={() => setOwnKey(false)}>{t('Public key')}</Button>
+                    <Button icon="lock-key" className="join-item flex-1" kind={ownKey ? 'primary' : 'secondary'} onClick={() => setOwnKey(true)}>{t('Private key')}</Button>
                 </div>
                 {ownKey ? (
                     <Field label={t('SSH private key')} hint={t('Used once and not stored. It must not have a passphrase.')}>
