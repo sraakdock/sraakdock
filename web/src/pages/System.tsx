@@ -2,6 +2,7 @@ import { useQuery } from '@tanstack/react-query'
 import { useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import { api, type Cleanup, type Disk, type Image, type System } from '../api'
+import Resources from './Resources'
 import { Button, Card, Check, Field, Pill, Rows, Status, bytes, useAction, Input, TextArea } from '../ui'
 
 export default function SystemPage() {
@@ -9,6 +10,7 @@ export default function SystemPage() {
     if (!system.data) return null
     return (
         <>
+            <Resources />
             <Domain system={system.data} />
             <DiskCard />
             <Nginx />

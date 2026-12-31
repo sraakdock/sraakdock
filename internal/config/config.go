@@ -16,6 +16,7 @@ const (
 	CertbotService  = "sraakdock-certbot"
 	RegistryService = "sraakdock-registry"
 	KeySecretName   = "sraakdock-key"
+	AgentService    = "sraakdock-agent"
 	AppPrefix       = "sd-"
 	VolumePrefix    = "sd--"
 	ControlPort     = 3000
@@ -31,6 +32,7 @@ type Config struct {
 	NginxImage    string `json:"nginxImage"`
 	CertbotImage  string `json:"certbotImage"`
 	RegistryImage string `json:"registryImage"`
+	AgentImage    string `json:"agentImage"`
 	HTTPPort      int    `json:"httpPort"`
 	HTTPSPort     int    `json:"httpsPort"`
 	RegistryPort  int    `json:"registryPort"`
@@ -44,6 +46,7 @@ func Load(base string) (*Config, error) {
 		NginxImage:    "nginx:1.29-alpine",
 		CertbotImage:  "certbot/certbot:latest",
 		RegistryImage: "registry:3",
+		AgentImage:    "alpine:3.22",
 		HTTPPort:      80,
 		HTTPSPort:     443,
 		RegistryPort:  996,

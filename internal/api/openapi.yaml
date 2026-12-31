@@ -25,6 +25,8 @@ paths:
   /api/v1/system/certbot:
     get: { summary: Certbot rules and image, responses: { "200": { description: OK } } }
     put: { summary: "Set {rules, image}", responses: { "200": { description: OK } } }
+  /api/v1/system/metrics:
+    get: { summary: "Resource use of one node (?node=id) or of all nodes combined", responses: { "200": { description: OK, content: { application/json: { schema: { $ref: "#/components/schemas/Metrics" } } } } } }
   /api/v1/system/disk:
     get: { summary: Disk usage, responses: { "200": { description: OK, content: { application/json: { schema: { $ref: "#/components/schemas/Disk" } } } } } }
   /api/v1/system/images: { get: { summary: "Unused images (?keepLast=n)", responses: { "200": { description: OK, content: { application/json: { schema: { type: array, items: { $ref: "#/components/schemas/Image" } } } } } } } }
@@ -126,6 +128,9 @@ components:
             git: { oneOf: [ { type: "null" }, { type: object, required: [repo, branch, user, hasPassword, hasSshKey, webhookToken], properties: { repo: { type: string }, branch: { type: string }, user: { type: string }, hasPassword: { type: boolean }, hasSshKey: { type: boolean }, webhookToken: { type: string } } } ] }
     Build: { type: object, required: [id, app, version, status, sourceType, image, gitHash, createdAt], properties: { id: { type: integer }, app: { type: string }, version: { type: integer }, status: { type: string, enum: [queued, building, success, failed] }, sourceType: { type: string }, image: { type: string }, gitHash: { type: string }, createdAt: { type: string }, finishedAt: { type: [string, "null"] } } }
     System: { type: object, required: [version, rootDomain, dashboardDomain, dashboardSsl, forceSsl, email, acmeStaging, otpEnabled, defaultRegistry, demoMode], properties: { version: { type: string }, rootDomain: { type: string }, dashboardDomain: { type: string }, dashboardSsl: { type: boolean }, forceSsl: { type: boolean }, email: { type: string }, acmeStaging: { type: boolean }, otpEnabled: { type: boolean }, defaultRegistry: { type: string }, demoMode: { type: boolean } } }
+    Sample: { type: object, required: [time, cpu, cores, memUsed, memTotal, diskUsed, diskTotal, rx, tx], properties: { time: { type: integer }, cpu: { type: number }, cores: { type: integer }, memUsed: { type: integer }, memTotal: { type: integer }, diskUsed: { type: integer }, diskTotal: { type: integer }, rx: { type: number }, tx: { type: number } } }
+    NodeMetrics: { type: object, required: [id, hostname, role, online, latest], properties: { id: { type: string }, hostname: { type: string }, role: { type: string }, online: { type: boolean }, latest: { oneOf: [ { type: "null" }, { $ref: "#/components/schemas/Sample" } ] } } }
+    Metrics: { type: object, required: [nodes, series], properties: { nodes: { type: array, items: { $ref: "#/components/schemas/NodeMetrics" } }, series: { type: array, items: { $ref: "#/components/schemas/Sample" } } } }
     Disk: { type: object, required: [total, free, level], properties: { total: { type: integer }, free: { type: integer }, level: { type: string, enum: [ok, warning, critical] } } }
     Image: { type: object, required: [id, tags, size, created], properties: { id: { type: string }, tags: { type: array, items: { type: string } }, size: { type: integer }, created: { type: string } } }
     Cleanup: { type: object, required: [enabled, cron, keepLast], properties: { enabled: { type: boolean }, cron: { type: string }, keepLast: { type: integer } } }

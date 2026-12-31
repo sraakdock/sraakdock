@@ -36,6 +36,10 @@ Other flags: `--acme-staging`, `--no-ssl`, `--admin-port`, `--http-port`,
 - **More servers:** on the Cluster page, enable the self-hosted registry (or add
   an external one), install Docker on the new server, then use **Add server**:
   authorize the public key it shows on that server, or paste a private key. Open 2377/tcp, 7946/tcp+udp and 4789/udp between the servers.
+- **Resources:** the System page charts CPU, memory, disk and network for one
+  server or all of them. A small `sraakdock-agent` container on every server
+  reports every two seconds through Docker's logs; a few minutes of history are
+  kept in memory.
 - **API:** described in [internal/api/openapi.yaml](internal/api/openapi.yaml).
 
 ## Operate

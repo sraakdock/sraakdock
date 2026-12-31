@@ -32,12 +32,13 @@ func NotFound(format string, a ...any) error { return &Error{404, fmt.Sprintf(fo
 func Conflict(format string, a ...any) error { return &Error{409, fmt.Sprintf(format, a...)} }
 
 type Core struct {
-	Cfg    *config.Config
-	Store  *store.Store
-	Docker *docker.Docker
-	Box    *secure.Box
-	Log    *slog.Logger
-	NodeID string
+	Cfg     *config.Config
+	Store   *store.Store
+	Docker  *docker.Docker
+	Box     *secure.Box
+	Log     *slog.Logger
+	NodeID  string
+	monitor monitor
 
 	// mu guards every change to apps, projects, registries and domains.
 	// It is held only for the change itself, never for a build.
@@ -98,6 +99,11 @@ func (c *Core) Start(ctx context.Context) error {
 	if err := c.Store.FailInterrupted(); err != nil {
 		return err
 	}
+	if err := c.ensureAgent(ctx); err != nil {
+		// Only the usage charts depend on it.
+		c.Log.Error("starting the metrics collector", "error", err)
+	}
+	go c.collectMetrics(ctx)
 	go c.buildWorker(ctx)
 	go c.every(ctx, 12*time.Hour, "certificate renewal", c.RenewCerts)
 	c.scheduleCleanup()

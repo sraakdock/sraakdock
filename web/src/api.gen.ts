@@ -484,6 +484,42 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/system/metrics": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Resource use of one node (?node=id) or of all nodes combined */
+        get: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["Metrics"];
+                    };
+                };
+            };
+        };
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/system/disk": {
         parameters: {
             query?: never;
@@ -1709,6 +1745,28 @@ export interface components {
             otpEnabled: boolean;
             defaultRegistry: string;
             demoMode: boolean;
+        };
+        Sample: {
+            time: number;
+            cpu: number;
+            cores: number;
+            memUsed: number;
+            memTotal: number;
+            diskUsed: number;
+            diskTotal: number;
+            rx: number;
+            tx: number;
+        };
+        NodeMetrics: {
+            id: string;
+            hostname: string;
+            role: string;
+            online: boolean;
+            latest: null | components["schemas"]["Sample"];
+        };
+        Metrics: {
+            nodes: components["schemas"]["NodeMetrics"][];
+            series: components["schemas"]["Sample"][];
         };
         Disk: {
             total: number;

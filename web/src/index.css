@@ -71,3 +71,7 @@ h1, h2, h3, .btn, .tab, .badge, th, .stat-title, .menu { font-family: var(--font
 .card-body > .btn, .card-body > form > .btn { align-self: flex-start; }
 
 .tabs-border > .tab.tab-active { color: var(--color-primary); }
+
+/* Chart series: checked for colour-blind separation on both surfaces. */
+[data-theme="sraak-dark"] { --chart-1: #8b5cf6; --chart-2: #d97706; }
+[data-theme="sraak-light"] { --chart-1: #6d28d9; --chart-2: #d97706; }
