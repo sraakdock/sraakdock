@@ -3,7 +3,7 @@ import { useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import { Link, useNavigate, useParams } from 'react-router-dom'
 import { api, type App, type AppUpdate } from '../api'
-import { Alert, Button, Card, Check, Status, useAction, Input, Icon } from '../ui'
+import { Alert, Button, Card, Check, Modal, Status, useAction, Input, Icon } from '../ui'
 import Config from './app/Config'
 import Deploy from './app/Deploy'
 import Http from './app/Http'
@@ -87,29 +87,52 @@ function Editor({ app }: { app: App }) {
 
 function Danger({ app }: { app: App }) {
     const { t } = useTranslation()
+    const [open, setOpen] = useState<'rename' | 'delete'>()
+    const close = () => setOpen(undefined)
+    return (
+        <Card icon="warning-octagon" title={t('Danger zone')}>
+            <div className="flex flex-wrap gap-2">
+                <Button icon="pencil-simple" kind="secondary" onClick={() => setOpen('rename')}>{t('Rename app')}</Button>
+                <Button icon="trash" kind="danger" onClick={() => setOpen('delete')}>{t('Delete app')}</Button>
+            </div>
+            {open === 'rename' && <RenameApp app={app} onClose={close} />}
+            {open === 'delete' && <DeleteApp app={app} onClose={close} />}
+        </Card>
+    )
+}
+
+function RenameApp({ app, onClose }: { app: App; onClose: () => void }) {
+    const { t } = useTranslation()
     const navigate = useNavigate()
     const [newName, setNewName] = useState('')
+    const rename = useAction(() => api('POST', `/apps/${app.name}/rename`, { newName }), () => navigate(`/apps/${newName}`))
+    return (
+        <Modal icon="pencil-simple" title={t('Rename app')} onClose={onClose}>
+            <form className="space-y-3" onSubmit={(e) => { e.preventDefault(); rename.run() }}>
+                <p className="text-sm opacity-60">{t('The subdomain changes with the name, and its certificate must be requested again.')}</p>
+                <Input autoFocus value={newName} onChange={(e) => setNewName(e.target.value)} placeholder={t('New name')} />
+                <Button type="submit" icon="pencil-simple" className="w-full" disabled={!newName || rename.busy}>{t('Rename')}</Button>
+                <Status action={rename} />
+            </form>
+        </Modal>
+    )
+}
+
+function DeleteApp({ app, onClose }: { app: App; onClose: () => void }) {
+    const { t } = useTranslation()
+    const navigate = useNavigate()
     const [confirmName, setConfirmName] = useState('')
     const [volumes, setVolumes] = useState(false)
-    const rename = useAction(() => api('POST', `/apps/${app.name}/rename`, { newName }), () => navigate(`/apps/${newName}`))
     const remove = useAction(() => api('POST', '/apps/delete', { names: [app.name], deleteVolumes: volumes }), () => navigate('/'))
     return (
-        <>
-            <Card icon="pencil-simple" title={t('Rename app')}>
-                <p className="text-sm opacity-60">{t('The subdomain changes with the name, and its certificate must be requested again.')}</p>
-                <div className="flex gap-2">
-                    <Input value={newName} onChange={(e) => setNewName(e.target.value)} placeholder={t('New name')} />
-                    <Button icon="pencil-simple" kind="secondary" disabled={!newName || rename.busy} onClick={() => rename.run()}>{t('Rename')}</Button>
-                </div>
-                <Status action={rename} />
-            </Card>
-            <Card icon="trash" title={t('Delete app')}>
+        <Modal icon="trash" title={t('Delete app')} onClose={onClose}>
+            <form className="space-y-3" onSubmit={(e) => { e.preventDefault(); if (confirmName === app.name) remove.run() }}>
                 <p className="text-sm opacity-60">{t('Type the app name to confirm. This cannot be undone.')}</p>
-                <Input value={confirmName} onChange={(e) => setConfirmName(e.target.value)} placeholder={app.name} />
+                <Input autoFocus value={confirmName} onChange={(e) => setConfirmName(e.target.value)} placeholder={app.name} />
                 {app.volumes.length > 0 && <Check label={t('Also delete its volumes')} checked={volumes} onChange={setVolumes} />}
-                <Button kind="danger" icon="trash" disabled={confirmName !== app.name || remove.busy} onClick={() => remove.run()}>{t('Delete')}</Button>
+                <Button type="submit" kind="danger" icon="trash" className="w-full" disabled={confirmName !== app.name || remove.busy}>{t('Delete')}</Button>
                 <Status action={remove} />
-            </Card>
-        </>
+            </form>
+        </Modal>
     )
 }
