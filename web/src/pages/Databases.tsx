@@ -6,6 +6,12 @@ import { api, type Databases } from '../api'
 import { Alert, Button, Card, CopyButton, Field, Icon, Input, Modal, Pill, Select, Status, useAction } from '../ui'
 
 type Server = Databases['servers'][number]
+type Engine = Server['engine']
+
+const engines: Record<Engine, { label: string; port: number }> = {
+    postgres: { label: 'PostgreSQL', port: 5432 },
+    redis: { label: 'Redis', port: 6379 },
+}
 
 function useDatabases() {
     return useQuery({
@@ -19,13 +25,25 @@ function useDatabases() {
 export default function DatabasesPage() {
     const { t } = useTranslation()
     const data = useDatabases()
-    const [creating, setCreating] = useState(false)
+    const [creating, setCreating] = useState<Engine | null>(null)
     const servers = data.data?.servers ?? []
     return (
         <>
             <div className="flex flex-wrap items-center justify-between gap-2">
                 <h1 className="text-xl font-bold">{t('Databases')}</h1>
-                <Button icon="plus" disabled={!data.data} onClick={() => setCreating(true)}>{t('Create server')}</Button>
+                <div className="dropdown dropdown-end">
+                    {/* A div, because Safari does not focus buttons on click. */}
+                    <div tabIndex={0} role="button" className="btn btn-sm btn-primary"><Icon name="plus" className="text-base" />{t('Create database')}<Icon name="caret-down" /></div>
+                    <ul tabIndex={0} className="dropdown-content menu z-10 mt-1 w-44 rounded-box border border-base-300 bg-base-100 p-1 shadow">
+                        {(Object.keys(engines) as Engine[]).map((engine) => (
+                            <li key={engine}>
+                                <button type="button" onClick={() => { (document.activeElement as HTMLElement | null)?.blur(); setCreating(engine) }}>
+                                    <Icon name="database" />{engines[engine].label}
+                                </button>
+                            </li>
+                        ))}
+                    </ul>
+                </div>
             </div>
             {data.error && <Alert>{data.error.message}</Alert>}
             {data.data && servers.length === 0 && (
@@ -38,13 +56,13 @@ export default function DatabasesPage() {
                             <div className="card-body gap-2 p-4">
                                 <h2 className="card-title text-sm"><Icon name="database" className="text-lg text-primary" /><span className="truncate font-mono">{s.name}</span></h2>
                                 <Badges server={s} />
-                                <p className="text-xs opacity-60">{t('Databases')}: {s.databases.length} · {t('Users')}: {s.users.length}</p>
+                                {s.engine === 'postgres' && <p className="text-xs opacity-60">{t('Databases')}: {s.databases.length} · {t('Users')}: {s.users.length}</p>}
                             </div>
                         </Link>
                     </li>
                 ))}
             </ul>
-            {creating && data.data && <CreateServer versions={data.data.versions} onClose={() => setCreating(false)} />}
+            {creating && data.data && <CreateServer engine={creating} versions={data.data.versions[creating]} onClose={() => setCreating(null)} />}
         </>
     )
 }
@@ -52,7 +70,7 @@ export default function DatabasesPage() {
 function Badges({ server }: { server: Server }) {
     return (
         <div className="flex flex-wrap items-center gap-2">
-            <span className="badge badge-soft badge-primary badge-sm">PostgreSQL {server.version}</span>
+            <span className="badge badge-soft badge-primary badge-sm">{engines[server.engine].label} {server.version}</span>
             <Pill value={server.ready ? 'ready' : 'starting'} />
         </div>
     )
@@ -99,11 +117,12 @@ function ServerDetails({ server }: { server: Server }) {
             <div className="flex flex-wrap items-center gap-2">
                 <Badges server={server} />
                 <span className="flex items-center gap-1 font-mono text-xs opacity-70">
-                    {server.host}:5432<CopyButton value={server.host} label={`${t('Copy')} ${t('Host')}`} />
+                    {server.host}:{engines[server.engine].port}<CopyButton value={server.host} label={`${t('Copy')} ${t('Host')}`} />
                 </span>
             </div>
 
             {passwords.error && <Alert>{passwords.error.message}</Alert>}
+            {server.engine === 'redis' ? <RedisConnection server={server} password={passwords.data?.default} /> : (<>
             <Section icon="database" title={t('Databases')} action={<Button kind="secondary" icon="plus" disabled={!server.ready} onClick={() => setDialog({ kind: 'database' })}>{t('New database')}</Button>}>
                 {server.databases.length === 0 ? <p className="text-xs opacity-60">{t('None yet.')}</p> : (
                     <div className="overflow-x-auto"><table className="table table-sm">
@@ -145,6 +164,7 @@ function ServerDetails({ server }: { server: Server }) {
                 )}
                 <Status action={dropUser} />
             </Section>
+            </>)}
 
             {dialog?.kind === 'database' && <NewDatabase server={server} onClose={close} />}
             {dialog?.kind === 'user' && <NewUser path={path} onClose={close} />}
@@ -154,10 +174,30 @@ function ServerDetails({ server }: { server: Server }) {
                     path={`${path}/databases/${dialog.database}`} onClose={close} />
             )}
             {dialog?.kind === 'delete' && (
-                <Confirm title={t('Delete server')} name={server.name} warning={t('All its databases and users are deleted. This cannot be undone.')}
+                <Confirm title={t('Delete server')} name={server.name} warning={t('All its data is deleted. This cannot be undone.')}
                     path={path} onClose={close} onDone={() => navigate('/databases')} />
             )}
         </>
+    )
+}
+
+function RedisConnection({ server, password }: { server: Server; password?: string }) {
+    const { t } = useTranslation()
+    const url = password ? `redis://default:${password}@${server.host}:${engines.redis.port}` : ''
+    return (
+        <Card icon="plugs-connected" title={t('Connection')}>
+            <p className="text-sm opacity-60">{t('Add this to an app as a secret variable, such as REDIS_URL.')}</p>
+            <div className="overflow-x-auto"><table className="table table-sm">
+                <thead><tr><th>{t('User name')}</th><th>{t('Password')}</th><th>{t('Connection string')}</th></tr></thead>
+                <tbody>
+                    <tr>
+                        <td><Copyable value="default" label={t('User name')} /></td>
+                        <td><Password value={password} user="default" /></td>
+                        <td><span className="flex items-center gap-1 font-mono">redis://default:••••@{server.host}:{engines.redis.port}<CopyButton value={url} label={`${t('Copy')} ${t('Connection string')}`} /></span></td>
+                    </tr>
+                </tbody>
+            </table></div>
+        </Card>
     )
 }
 
@@ -194,18 +234,18 @@ function submit(run: () => void) {
     }
 }
 
-function CreateServer({ versions, onClose }: { versions: string[]; onClose: () => void }) {
+function CreateServer({ engine, versions, onClose }: { engine: Engine; versions: string[]; onClose: () => void }) {
     const { t } = useTranslation()
     const [name, setName] = useState('')
     const [version, setVersion] = useState(versions[0])
-    const create = useAction(() => api('POST', '/databases', { name, version }), onClose)
+    const create = useAction(() => api('POST', '/databases', { name, engine, version }), onClose)
     return (
-        <Modal icon="database" title={t('Create server')} onClose={onClose}>
+        <Modal icon="database" title={`${t('Create database')}: ${engines[engine].label}`} onClose={onClose}>
             <form className="space-y-3" onSubmit={submit(() => create.run())}>
                 <Field label={t('Name')} hint={t('Lower case letters, digits and dashes.')}>
                     <Input autoFocus value={name} onChange={(e) => setName(e.target.value)} />
                 </Field>
-                <Field label={t('PostgreSQL version')}>
+                <Field label={t('Version')}>
                     <Select value={version} onChange={(e) => setVersion(e.target.value)}>
                         {versions.map((v) => <option key={v}>{v}</option>)}
                     </Select>

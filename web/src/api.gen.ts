@@ -253,7 +253,7 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        /** PostgreSQL versions and servers */
+        /** Supported versions and servers */
         get: {
             parameters: {
                 query?: never;
@@ -275,7 +275,7 @@ export interface paths {
             };
         };
         put?: never;
-        /** Create a server {name, version} */
+        /** Create a server {name, engine: postgres or redis, version} */
         post: {
             parameters: {
                 query?: never;
@@ -2399,9 +2399,14 @@ export type webhooks = Record<string, never>;
 export interface components {
     schemas: {
         Databases: {
-            versions: string[];
+            versions: {
+                postgres: string[];
+                redis: string[];
+            };
             servers: {
                 name: string;
+                /** @enum {string} */
+                engine: "postgres" | "redis";
                 version: string;
                 host: string;
                 ready: boolean;

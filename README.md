@@ -54,10 +54,11 @@ Flags: `--setup-port`, `--http-port`, `--https-port`, `--ip`, `--acme-staging`.
 
 ## Databases
 
-On the **Databases** tab, create a PostgreSQL server (15 to 19), then its
-databases and users. Each database belongs to one user, and only that user can
-connect to it. **Connect** shows the connection string; give it to an app as a
-secret variable. Servers run on the main server and are reachable only from
+On the **Databases** tab, press **Create database** and pick PostgreSQL (15 to
+19) or Redis (7 or 8). On a PostgreSQL server you then add databases and users;
+each database belongs to one user, and only that user can connect to it. A
+Redis server has one password. Give an app the connection string as a secret
+variable. Servers run on the main server and are reachable only from
 apps, not from the internet. Deleting a server deletes its data, and there are
 no backups.
 

@@ -182,12 +182,13 @@ func (s *Server) routes() []route {
 		{"POST /api/v1/databases", sessionAuth, func(w http.ResponseWriter, r *http.Request) (any, error) {
 			q, err := decode[struct {
 				Name    string `json:"name"`
+				Engine  string `json:"engine"`
 				Version string `json:"version"`
 			}](w, r)
 			if err != nil {
 				return nil, err
 			}
-			return ok(c.CreateDatabaseServer(r.Context(), q.Name, q.Version))
+			return ok(c.CreateDatabaseServer(r.Context(), q.Name, q.Engine, q.Version))
 		}},
 		{"DELETE /api/v1/databases/{server}", sessionAuth, func(_ http.ResponseWriter, r *http.Request) (any, error) {
 			return ok(c.DeleteDatabaseServer(r.Context(), r.PathValue("server")))
@@ -581,6 +582,7 @@ func (s *Server) setupPassword(w http.ResponseWriter, r *http.Request) (any, err
 
 type databaseServerView struct {
 	Name      string           `json:"name"`
+	Engine    string           `json:"engine"`
 	Version   string           `json:"version"`
 	Host      string           `json:"host"`
 	Ready     bool             `json:"ready"`
@@ -596,14 +598,14 @@ func (s *Server) databases(_ http.ResponseWriter, r *http.Request) (any, error) 
 	}
 	views := []databaseServerView{}
 	for _, d := range servers {
-		v := databaseServerView{Name: d.Name, Version: d.Version, Host: core.DatabaseHost(d.Name),
-			Ready: s.core.DatabaseReady(r.Context(), d.Name), Databases: d.Databases, Users: []string{}}
+		v := databaseServerView{Name: d.Name, Engine: core.DatabaseEngine(d), Version: d.Version, Host: core.DatabaseHost(d.Name),
+			Ready: s.core.DatabaseReady(r.Context(), d), Databases: d.Databases, Users: []string{}}
 		for _, u := range d.Users {
 			v.Users = append(v.Users, u.Name)
 		}
 		views = append(views, v)
 	}
-	return map[string]any{"versions": core.PostgresVersions, "servers": views}, nil
+	return map[string]any{"versions": core.DatabaseVersions, "servers": views}, nil
 }
 
 func (s *Server) changePassword(w http.ResponseWriter, r *http.Request) (any, error) {

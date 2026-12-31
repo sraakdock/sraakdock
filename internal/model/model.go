@@ -192,11 +192,13 @@ type S3Storage struct {
 	PathStyle    bool   `json:"pathStyle"`
 }
 
-// DatabaseServer is a managed PostgreSQL server.
+// DatabaseServer is a managed PostgreSQL or Redis server.
 type DatabaseServer struct {
-	Name    string `json:"name"`
+	Name string `json:"name"`
+	// Engine is postgres or redis; empty means postgres.
+	Engine  string `json:"engine,omitempty"`
 	Version string `json:"version"`
-	// PasswordEnc is the superuser's password.
+	// PasswordEnc is the superuser's password, or the one Redis requires.
 	PasswordEnc string         `json:"passwordEnc"`
 	Created     time.Time      `json:"created"`
 	Databases   []Database     `json:"databases"`

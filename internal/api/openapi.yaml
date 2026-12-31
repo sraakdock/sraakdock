@@ -15,8 +15,8 @@ paths:
   /api/v1/setup/domains: { post: { summary: "Set {code, rootDomain, dashboardDomain, email}, get a certificate and close the setup port; no login", responses: { "200": { description: "{url}" } } } }
   /api/v1/setup/password: { post: { summary: "Set the first password {code, password}; HTTPS only, no login", responses: { "200": { description: "{token}" } } } }
   /api/v1/databases:
-    get: { summary: "PostgreSQL versions and servers", responses: { "200": { description: OK, content: { application/json: { schema: { $ref: "#/components/schemas/Databases" } } } } } }
-    post: { summary: "Create a server {name, version}", responses: { "200": { description: OK } } }
+    get: { summary: "Supported versions and servers", responses: { "200": { description: OK, content: { application/json: { schema: { $ref: "#/components/schemas/Databases" } } } } } }
+    post: { summary: "Create a server {name, engine: postgres or redis, version}", responses: { "200": { description: OK } } }
   /api/v1/databases/{server}: { delete: { summary: Delete a server and its data, responses: { "200": { description: OK } } } }
   /api/v1/databases/{server}/passwords: { get: { summary: "Each user's password, as {user: password}", responses: { "200": { description: OK } } } }
   /api/v1/databases/{server}/users: { post: { summary: "Create a user {name}", responses: { "200": { description: OK } } } }
@@ -111,14 +111,20 @@ components:
       type: object
       required: [versions, servers]
       properties:
-        versions: { type: array, items: { type: string } }
+        versions:
+          type: object
+          required: [postgres, redis]
+          properties:
+            postgres: { type: array, items: { type: string } }
+            redis: { type: array, items: { type: string } }
         servers:
           type: array
           items:
             type: object
-            required: [name, version, host, ready, databases, users]
+            required: [name, engine, version, host, ready, databases, users]
             properties:
               name: { type: string }
+              engine: { type: string, enum: [postgres, redis] }
               version: { type: string }
               host: { type: string }
               ready: { type: boolean }

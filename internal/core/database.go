@@ -17,12 +17,28 @@ import (
 	"github.com/sraakdock/sraakdock/internal/store"
 )
 
-// A database server is a PostgreSQL service on the main server, reachable only
-// from the apps' network. Its databases and users are managed with psql inside
-// its container.
+// A database server is a PostgreSQL or Redis service on the main server,
+// reachable only from the apps' network. PostgreSQL databases and users are
+// managed with psql inside its container. Redis has a single password.
 
-// PostgresVersions are the supported major versions, newest first.
-var PostgresVersions = []string{"19", "18", "17", "16", "15"}
+const (
+	Postgres = "postgres"
+	Redis    = "redis"
+)
+
+// DatabaseVersions are the supported major versions of each engine, newest first.
+var DatabaseVersions = map[string][]string{
+	Postgres: {"19", "18", "17", "16", "15"},
+	Redis:    {"8", "7"},
+}
+
+// DatabaseEngine is the engine of a server; the first ones did not record it.
+func DatabaseEngine(s *model.DatabaseServer) string {
+	if s.Engine == "" {
+		return Postgres
+	}
+	return s.Engine
+}
 
 var (
 	serverName = regexp.MustCompile(`^[a-z][a-z0-9-]{0,39}$`)
@@ -56,6 +72,15 @@ func (c *Core) databaseSpec(s *model.DatabaseServer) (swarm.ServiceSpec, error) 
 	if err != nil {
 		return swarm.ServiceSpec{}, err
 	}
+	if DatabaseEngine(s) == Redis {
+		// The image's entry point is run again so that Redis drops root.
+		return c.infraSpec(DatabaseHost(s.Name), &swarm.ContainerSpec{
+			Image:  "redis:" + s.Version + "-alpine",
+			Env:    []string{"REDIS_PASSWORD=" + password},
+			Args:   []string{"sh", "-c", `exec docker-entrypoint.sh redis-server --appendonly yes --requirepass "$REDIS_PASSWORD"`},
+			Mounts: []mount.Mount{{Type: mount.TypeVolume, Source: databaseVolume(s.Name), Target: "/data"}},
+		}), nil
+	}
 	// From version 18 the image keeps each major version in its own folder.
 	data := "/var/lib/postgresql/data"
 	if s.Version >= "18" {
@@ -68,13 +93,13 @@ func (c *Core) databaseSpec(s *model.DatabaseServer) (swarm.ServiceSpec, error) 
 	}), nil
 }
 
-// CreateDatabaseServer starts a new, empty PostgreSQL server.
-func (c *Core) CreateDatabaseServer(ctx context.Context, name, version string) error {
+// CreateDatabaseServer starts a new, empty server.
+func (c *Core) CreateDatabaseServer(ctx context.Context, name, engine, version string) error {
 	if !serverName.MatchString(name) || strings.HasSuffix(name, "-") {
 		return Invalid("a server name starts with a letter and has only lower case letters, digits and dashes, up to 40")
 	}
-	if !slices.Contains(PostgresVersions, version) {
-		return Invalid("unsupported PostgreSQL version %q", version)
+	if !slices.Contains(DatabaseVersions[engine], version) {
+		return Invalid("unsupported %s version %q", engine, version)
 	}
 	c.dbMu.Lock()
 	defer c.dbMu.Unlock()
@@ -88,7 +113,7 @@ func (c *Core) CreateDatabaseServer(ctx context.Context, name, version string) e
 		return Conflict("data of an earlier server named %s is still being removed; try again shortly or use another name", name)
 	}
 	s := &model.DatabaseServer{
-		Name: name, Version: version, PasswordEnc: c.Box.Seal(secure.Token(24)), Created: time.Now().UTC(),
+		Name: name, Engine: engine, Version: version, PasswordEnc: c.Box.Seal(secure.Token(24)), Created: time.Now().UTC(),
 		Databases: []model.Database{}, Users: []model.DatabaseUser{},
 	}
 	spec, err := c.databaseSpec(s)
@@ -102,15 +127,19 @@ func (c *Core) CreateDatabaseServer(ctx context.Context, name, version string) e
 }
 
 // DatabaseReady reports whether the server accepts connections.
-func (c *Core) DatabaseReady(ctx context.Context, server string) bool {
+func (c *Core) DatabaseReady(ctx context.Context, s *model.DatabaseServer) bool {
 	// Over TCP, so that the temporary server used while initialising does not count.
-	_, err := c.Docker.Exec(ctx, DatabaseHost(server), "pg_isready", "-h", "127.0.0.1", "-U", "postgres")
+	cmd := []string{"pg_isready", "-h", "127.0.0.1", "-U", "postgres"}
+	if DatabaseEngine(s) == Redis {
+		cmd = []string{"sh", "-c", `REDISCLI_AUTH="$REDIS_PASSWORD" redis-cli ping | grep -q PONG`}
+	}
+	_, err := c.Docker.Exec(ctx, DatabaseHost(s.Name), cmd...)
 	return err == nil
 }
 
 // psql runs each statement on its own, stopping at the first failure.
 func (c *Core) psql(ctx context.Context, server string, statements ...string) error {
-	if !c.DatabaseReady(ctx, server) {
+	if !c.DatabaseReady(ctx, &model.DatabaseServer{Name: server}) {
 		return Conflict("the database server is not ready yet")
 	}
 	cmd := []string{"psql", "-X", "-q", "-v", "ON_ERROR_STOP=1", "-U", "postgres", "-d", "postgres"}
@@ -128,6 +157,9 @@ func (c *Core) editDatabaseServer(name string, change func(*model.DatabaseServer
 	s, err := c.DatabaseServer(name)
 	if err != nil {
 		return err
+	}
+	if DatabaseEngine(s) != Postgres {
+		return Invalid("only PostgreSQL has databases and users")
 	}
 	if err := change(s); err != nil {
 		return err
@@ -221,6 +253,11 @@ func (c *Core) DatabasePasswords(server string) (map[string]string, error) {
 		return nil, err
 	}
 	passwords := map[string]string{}
+	if DatabaseEngine(s) == Redis {
+		if passwords["default"], err = c.Box.Open(s.PasswordEnc); err != nil {
+			return nil, err
+		}
+	}
 	for _, u := range s.Users {
 		if passwords[u.Name], err = c.Box.Open(u.PasswordEnc); err != nil {
 			return nil, err
