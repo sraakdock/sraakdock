@@ -41,13 +41,21 @@ export default function Config({ app, draft }: { app: App; draft: Draft }) {
             </Card>
 
             <Card icon="brackets-curly" title={t('Environment variables')}>
-                <Rows items={v.envVars} onChange={(envVars) => set({ envVars })} blank={{ key: '', value: '' }} add={t('Add variable')}
-                    render={(e, patch) => (
-                        <>
-                            <Input placeholder="KEY" value={e.key} onChange={(x) => patch({ key: x.target.value })} />
-                            <Input placeholder={t('value')} value={e.value} onChange={(x) => patch({ value: x.target.value })} />
-                        </>
-                    )} />
+                <Rows items={v.envVars} onChange={(envVars) => set({ envVars })} blank={{ key: '', value: '', secret: false }} add={t('Add variable')}
+                    render={(e, patch) => {
+                        // A saved secret can be replaced but not read or turned back into a plain variable.
+                        const saved = !!e.secret && app.envVars.some((x) => x.secret && x.key === e.key)
+                        return (
+                            <>
+                                <Input placeholder="KEY" value={e.key} onChange={(x) => patch({ key: x.target.value })} />
+                                <Input type={e.secret ? 'password' : 'text'} autoComplete={e.secret ? 'new-password' : 'off'}
+                                    placeholder={saved ? t('unchanged') : t('value')} value={e.value} onChange={(x) => patch({ value: x.target.value })} />
+                                <Check label={t('Secret')} checked={!!e.secret} disabled={saved} onChange={(secret) => patch({ secret })} />
+                            </>
+                        )
+                    }} />
+                <div className="divider my-0" />
+                <Check label={t('Use env in build')} checked={v.envInBuild} onChange={(envInBuild) => set({ envInBuild })} />
             </Card>
 
             <Card icon="database" title={t('Persistent volumes')}>

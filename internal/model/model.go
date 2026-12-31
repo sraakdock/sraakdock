@@ -3,9 +3,12 @@ package model
 
 import "time"
 
+// KeyValue is an environment variable. The value of a secret is stored
+// encrypted and is never sent to clients.
 type KeyValue struct {
-	Key   string `json:"key"`
-	Value string `json:"value"`
+	Key    string `json:"key"`
+	Value  string `json:"value"`
+	Secret bool   `json:"secret,omitempty"`
 }
 
 type Volume struct {
@@ -54,6 +57,7 @@ type App struct {
 	Websocket         bool       `json:"websocket"`
 	NodeID            string     `json:"nodeId"`
 	EnvVars           []KeyValue `json:"envVars"`
+	EnvInBuild        bool       `json:"envInBuild"`
 	Volumes           []Volume   `json:"volumes"`
 	Ports             []Port     `json:"ports"`
 	SubdomainSSL      bool       `json:"subdomainSsl"`

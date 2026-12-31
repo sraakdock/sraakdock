@@ -81,13 +81,13 @@ paths:
   /api/v1/nodes/{id}: { delete: { summary: Remove a worker, responses: { "200": { description: OK } } } }
 components:
   schemas:
-    KeyValue: { type: object, required: [key, value], properties: { key: { type: string }, value: { type: string } } }
+    KeyValue: { type: object, required: [key, value], properties: { key: { type: string }, value: { type: string, description: "Always empty in responses for a secret; send empty to keep it" }, secret: { type: boolean } } }
     Volume: { type: object, required: [containerPath], properties: { containerPath: { type: string }, volumeName: { type: string }, hostPath: { type: string }, readOnly: { type: boolean } } }
     Port: { type: object, required: [containerPort, hostPort], properties: { containerPort: { type: integer }, hostPort: { type: integer }, protocol: { type: string }, publishMode: { type: string } } }
     Domain: { type: object, required: [domain, ssl], properties: { domain: { type: string }, ssl: { type: boolean } } }
     AppConfig:
       type: object
-      required: [projectId, description, tags, instanceCount, notExposed, containerHttpPort, forceSsl, websocket, nodeId, envVars, volumes, ports, redirectDomain, redirectCode, nginxTemplate, serviceOverride]
+      required: [projectId, description, tags, instanceCount, notExposed, containerHttpPort, forceSsl, websocket, nodeId, envVars, envInBuild, volumes, ports, redirectDomain, redirectCode, nginxTemplate, serviceOverride]
       properties:
         projectId: { type: string }
         description: { type: string }
@@ -99,6 +99,7 @@ components:
         websocket: { type: boolean }
         nodeId: { type: string }
         envVars: { type: array, items: { $ref: "#/components/schemas/KeyValue" } }
+        envInBuild: { type: boolean }
         volumes: { type: array, items: { $ref: "#/components/schemas/Volume" } }
         ports: { type: array, items: { $ref: "#/components/schemas/Port" } }
         redirectDomain: { type: string }

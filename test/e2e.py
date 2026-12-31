@@ -130,7 +130,7 @@ def site(text):
 
 
 KEYS = ["projectId", "description", "tags", "instanceCount", "notExposed", "containerHttpPort", "forceSsl", "websocket",
-        "nodeId", "envVars", "volumes", "ports", "redirectDomain", "redirectCode", "nginxTemplate", "serviceOverride"]
+        "nodeId", "envVars", "envInBuild", "volumes", "ports", "redirectDomain", "redirectCode", "nginxTemplate", "serviceOverride"]
 
 
 def update(app, expect=200, **changes):

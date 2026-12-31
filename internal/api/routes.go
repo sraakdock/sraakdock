@@ -4,6 +4,7 @@ import (
 	"encoding/json"
 	"io"
 	"net/http"
+	"slices"
 	"strconv"
 	"strings"
 	"time"
@@ -52,7 +53,14 @@ type gitView struct {
 
 // view hides stored secrets and adds computed fields.
 func (s *Server) view(set model.Settings, a *model.App) (appView, error) {
-	v := appView{App: a, DefaultDomain: core.DefaultDomain(set, a.Name)}
+	shown := *a
+	shown.EnvVars = slices.Clone(a.EnvVars)
+	for i := range shown.EnvVars {
+		if shown.EnvVars[i].Secret {
+			shown.EnvVars[i].Value = ""
+		}
+	}
+	v := appView{App: &shown, DefaultDomain: core.DefaultDomain(set, a.Name)}
 	if a.BasicAuth != nil {
 		v.BasicAuth = &basicView{a.BasicAuth.User}
 	}

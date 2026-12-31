@@ -1740,7 +1740,9 @@ export interface components {
     schemas: {
         KeyValue: {
             key: string;
+            /** @description Always empty in responses for a secret; send empty to keep it */
             value: string;
+            secret?: boolean;
         };
         Volume: {
             containerPath: string;
@@ -1769,6 +1771,7 @@ export interface components {
             websocket: boolean;
             nodeId: string;
             envVars: components["schemas"]["KeyValue"][];
+            envInBuild: boolean;
             volumes: components["schemas"]["Volume"][];
             ports: components["schemas"]["Port"][];
             redirectDomain: string;

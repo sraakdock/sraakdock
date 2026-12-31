@@ -110,6 +110,7 @@ type AppUpdate struct {
 	Websocket         bool             `json:"websocket"`
 	NodeID            string           `json:"nodeId"`
 	EnvVars           []model.KeyValue `json:"envVars"`
+	EnvInBuild        bool             `json:"envInBuild"`
 	Volumes           []model.Volume   `json:"volumes"`
 	Ports             []model.Port     `json:"ports"`
 	RedirectDomain    string           `json:"redirectDomain"`
@@ -221,11 +222,16 @@ func (c *Core) UpdateApp(ctx context.Context, name string, u AppUpdate) (*model.
 	if err := c.checkProject(u.ProjectID); err != nil {
 		return nil, err
 	}
+	env, err := c.sealEnv(a.EnvVars, u.EnvVars)
+	if err != nil {
+		return nil, err
+	}
 	old := *a
 	a.ProjectID, a.Description, a.Tags = u.ProjectID, u.Description, nonNil(u.Tags)
 	a.InstanceCount, a.NotExposed, a.ContainerHTTPPort = u.InstanceCount, u.NotExposed, u.ContainerHTTPPort
 	a.ForceSSL, a.Websocket, a.NodeID = u.ForceSSL, u.Websocket, u.NodeID
-	a.EnvVars, a.Volumes, a.Ports = nonNil(u.EnvVars), nonNil(u.Volumes), nonNil(u.Ports)
+	a.EnvVars, a.Volumes, a.Ports = env, nonNil(u.Volumes), nonNil(u.Ports)
+	a.EnvInBuild = u.EnvInBuild
 	a.RedirectDomain, a.RedirectCode = u.RedirectDomain, u.RedirectCode
 	a.NginxTemplate, a.ServiceOverride = u.NginxTemplate, u.ServiceOverride
 	if a.Persistent && a.NodeID == "" {
@@ -323,9 +329,11 @@ func (c *Core) ServiceSpec(a *model.App, image, gitHash string) (swarm.ServiceSp
 	if a.DeployedVersion == 0 {
 		cs.Command = []string{"/bin/sh", "-c", `echo '<h1>Waiting for the first deployment</h1>' > /usr/share/nginx/html/index.html; exec nginx -g 'daemon off;'`}
 	}
-	for _, e := range a.EnvVars {
-		cs.Env = append(cs.Env, e.Key+"="+e.Value)
+	env, err := c.envList(a)
+	if err != nil {
+		return swarm.ServiceSpec{}, err
 	}
+	cs.Env = env
 	if gitHash != "" {
 		cs.Env = append(cs.Env, config.GitShaEnv+"="+gitHash)
 	}

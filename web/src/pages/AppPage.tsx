@@ -15,7 +15,7 @@ function toDraft(a: App): AppUpdate {
     return {
         projectId: a.projectId, description: a.description, tags: a.tags, instanceCount: a.instanceCount,
         notExposed: a.notExposed, containerHttpPort: a.containerHttpPort, forceSsl: a.forceSsl, websocket: a.websocket,
-        nodeId: a.nodeId, envVars: a.envVars, volumes: a.volumes, ports: a.ports, redirectDomain: a.redirectDomain,
+        nodeId: a.nodeId, envVars: a.envVars, envInBuild: a.envInBuild, volumes: a.volumes, ports: a.ports, redirectDomain: a.redirectDomain,
         redirectCode: a.redirectCode, nginxTemplate: a.nginxTemplate, serviceOverride: a.serviceOverride,
         basicAuth: a.basicAuth ? { user: a.basicAuth.user, password: '' } : null,
         git: a.git ? { repo: a.git.repo, branch: a.git.branch, user: a.git.user, password: '', sshKey: '' } : null,
@@ -42,7 +42,7 @@ function Editor({ app }: { app: App }) {
         setDirty(false)
     })
     const tabs = [
-        ['monitor', t('Logs and status'), 'pulse'], ['http', t('HTTP'), 'globe'], ['deploy', t('Deployment'), 'rocket-launch'], ['config', t('Configuration'), 'sliders-horizontal'],
+        ['monitor', t('Logs and status'), 'pulse'], ['http', t('HTTP'), 'globe'], ['config', t('Configuration'), 'sliders-horizontal'], ['deploy', t('Deployment'), 'rocket-launch'],
         ['danger', t('Danger zone'), 'warning-octagon'],
     ]
 

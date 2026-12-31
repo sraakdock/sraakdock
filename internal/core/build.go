@@ -228,8 +228,14 @@ func (c *Core) build(ctx context.Context, b *model.Build, log buildLog) error {
 		return err
 	}
 	args := []string{"build", "--progress=plain", "-t", tag, "-f", full}
-	for _, e := range a.EnvVars {
-		args = append(args, "--build-arg", e.Key+"="+e.Value)
+	if a.EnvInBuild {
+		env, err := c.envList(a)
+		if err != nil {
+			return err
+		}
+		for _, e := range env {
+			args = append(args, "--build-arg", e)
+		}
 	}
 	if b.GitHash != "" {
 		args = append(args, "--build-arg", config.GitShaEnv+"="+b.GitHash)
