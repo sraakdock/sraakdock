@@ -12,7 +12,7 @@ export default function Monitor({ app }: { app: App }) {
     const lines = (logs.data?.logs ?? '').split('\n').filter((l) => l.toLowerCase().includes(search.toLowerCase()))
     return (
         <>
-            <Card title={t('Instances')}>
+            <Card icon="stack" title={t('Instances')}>
                 {runtime.data && <p className="text-sm">{runtime.data.running} / {runtime.data.desired} {t('running')}</p>}
                 <div className="overflow-x-auto"><table className="table table-sm">
                     <thead><tr><th>{t('State')}</th><th>{t('Message')}</th><th>{t('When')}</th></tr></thead>
@@ -27,7 +27,7 @@ export default function Monitor({ app }: { app: App }) {
                     </tbody>
                 </table></div>
             </Card>
-            <Card title={t('App logs')} actions={<Input placeholder={t('Search')} value={search} onChange={(e) => setSearch(e.target.value)} />}>
+            <Card icon="scroll" title={t('App logs')} actions={<Input placeholder={t('Search')} value={search} onChange={(e) => setSearch(e.target.value)} />}>
                 {logs.error && <Alert>{logs.error.message}</Alert>}
                 <Terminal title={`logs ${app.name}`}>{lines.join('\n') || t('No output.')}</Terminal>
             </Card>

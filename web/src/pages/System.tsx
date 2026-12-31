@@ -27,7 +27,7 @@ function Domain({ system }: { system: System }) {
     const ssl = useAction(() => api('POST', '/system/ssl', { email }))
     const redirect = useAction((enabled: boolean) => api('PUT', '/system/force-ssl', { enabled }))
     return (
-        <Card title={t('Domain and HTTPS')} actions={<Pill value={`v${system.version}`} />}>
+        <Card icon="globe" title={t('Domain and HTTPS')} actions={<Pill value={`v${system.version}`} />}>
             <div className="grid gap-3 sm:grid-cols-2">
                 <Field label={t('Root domain')} hint={t('Apps are served at app-name.root-domain. Point a wildcard DNS record here.')}>
                     <Input value={root} onChange={(e) => setRoot(e.target.value)} />
@@ -35,12 +35,12 @@ function Domain({ system }: { system: System }) {
                 <Field label={t('Dashboard domain')}><Input value={dash} onChange={(e) => setDash(e.target.value)} /></Field>
             </div>
             <Check label={t('Force: skip the DNS check and drop existing certificates from subdomains')} checked={force} onChange={setForce} />
-            <Button kind="secondary" disabled={!root || save.busy} onClick={() => save.run()}>{t('Save domain')}</Button>
+            <Button icon="floppy-disk" kind="secondary" disabled={!root || save.busy} onClick={() => save.run()}>{t('Save domain')}</Button>
             <Status action={save} done={t('Saved.')} />
             <div className="divider my-0" />
             <Field label={t('Email for Let\'s Encrypt')}><Input type="email" value={email} onChange={(e) => setEmail(e.target.value)} /></Field>
             <div className="flex items-center gap-3">
-                <Button disabled={!system.dashboardDomain || ssl.busy} onClick={() => ssl.run()}>
+                <Button icon="certificate" disabled={!system.dashboardDomain || ssl.busy} onClick={() => ssl.run()}>
                     {system.dashboardSsl ? t('Renew dashboard certificate') : t('Enable dashboard HTTPS')}
                 </Button>
                 {system.acmeStaging && <Pill value={t('test certificates')} />}
@@ -64,7 +64,7 @@ function DiskCard() {
     const save = useAction(() => api('PUT', '/system/cleanup', value), () => setEdit(null))
     const used = disk.data ? disk.data.total - disk.data.free : 0
     return (
-        <Card title={t('Disk')}>
+        <Card icon="hard-drive" title={t('Disk')}>
             {disk.data && (
                 <>
                     <progress className={`progress w-full ${disk.data.level === 'ok' ? 'progress-primary' : 'progress-error'}`} value={used} max={disk.data.total} />
@@ -75,7 +75,7 @@ function DiskCard() {
             {images.data?.map((i) => (
                 <div key={i.id} className="flex justify-between text-sm"><span className="break-all">{i.tags.join(', ') || i.id.slice(7, 19)}</span><span>{bytes(i.size)}</span></div>
             ))}
-            <Button kind="secondary" disabled={!images.data?.length || clean.busy} onClick={() => confirm(t('Delete all unused images?')) && clean.run()}>
+            <Button kind="secondary" icon="broom" disabled={!images.data?.length || clean.busy} onClick={() => confirm(t('Delete all unused images?')) && clean.run()}>
                 {t('Delete unused images')}
             </Button>
             <Status action={clean} />
@@ -87,7 +87,7 @@ function DiskCard() {
                     <Field label={t('Versions to keep per app')}><Input type="number" min={0} value={value.keepLast} onChange={(e) => setEdit({ ...value, keepLast: Number(e.target.value) })} /></Field>
                 </div>
             )}
-            {edit && <Button onClick={() => save.run()}>{t('Save schedule')}</Button>}
+            {edit && <Button icon="floppy-disk" onClick={() => save.run()}>{t('Save schedule')}</Button>}
             <Status action={save} />
         </Card>
     )
@@ -102,16 +102,16 @@ function Nginx() {
     const save = useAction(() => api('PUT', '/system/nginx', edit), () => setEdit(null))
     const d = templates.data
     return (
-        <Card title={t('Nginx templates')} actions={!edit && d &&
-            <Button kind="secondary" onClick={() => setEdit({ base: d.base || d.defaultBase, root: d.root || d.defaultRoot })}>{t('Edit')}</Button>}>
+        <Card icon="file-code" title={t('Nginx templates')} actions={!edit && d &&
+            <Button icon="pencil-simple" kind="secondary" onClick={() => setEdit({ base: d.base || d.defaultBase, root: d.root || d.defaultRoot })}>{t('Edit')}</Button>}>
             {edit && d && (
                 <>
                     <Field label={t('Base (nginx.conf)')}><TextArea rows={14} value={edit.base} onChange={(e) => setEdit({ ...edit, base: e.target.value })} /></Field>
                     <Field label={t('Dashboard and default server')}><TextArea rows={14} value={edit.root} onChange={(e) => setEdit({ ...edit, root: e.target.value })} /></Field>
                     <div className="flex gap-2">
-                        <Button onClick={() => save.run()}>{t('Save and reload')}</Button>
-                        <Button kind="secondary" onClick={() => setEdit({ base: d.defaultBase, root: d.defaultRoot })}>{t('Restore default')}</Button>
-                        <Button kind="ghost" onClick={() => setEdit(null)}>{t('Cancel')}</Button>
+                        <Button icon="arrows-clockwise" onClick={() => save.run()}>{t('Save and reload')}</Button>
+                        <Button icon="arrow-counter-clockwise" kind="secondary" onClick={() => setEdit({ base: d.defaultBase, root: d.defaultRoot })}>{t('Restore default')}</Button>
+                        <Button icon="x" kind="ghost" onClick={() => setEdit(null)}>{t('Cancel')}</Button>
                     </div>
                 </>
             )}
@@ -130,7 +130,7 @@ function Certbot() {
     const save = useAction(() => api('PUT', '/system/certbot', { rules: value!.rules, image: value!.image }), () => setEdit(null))
     if (!value) return null
     return (
-        <Card title={t('Certificate commands (DNS challenge, wildcards)')}>
+        <Card icon="certificate" title={t('Certificate commands (DNS challenge, wildcards)')}>
             <p className="text-sm opacity-60">{t('Override the certbot command for a domain and its subdomains. ${domainName} and ${subdomain} are replaced.')}</p>
             <Rows items={value.rules} onChange={(rules) => setEdit({ ...value, rules })} blank={{ domain: '*', command: '' }} add={t('Add rule')}
                 render={(r, patch) => (
@@ -142,7 +142,7 @@ function Certbot() {
             <Field label={t('Certbot image (for DNS plugins)')}>
                 <Input value={value.image} placeholder={value.defaultImage} onChange={(e) => setEdit({ ...value, image: e.target.value })} />
             </Field>
-            {edit && <Button onClick={() => save.run()}>{t('Save')}</Button>}
+            {edit && <Button icon="floppy-disk" onClick={() => save.run()}>{t('Save')}</Button>}
             <Status action={save} />
         </Card>
     )

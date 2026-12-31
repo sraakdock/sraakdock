@@ -3,7 +3,7 @@ import { useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import { Link } from 'react-router-dom'
 import { api, type App, type Project } from '../api'
-import { Alert, Button, Card, Check, Field, Pill, Status, useAction, Input, Select } from '../ui'
+import { Alert, Button, Card, Check, Field, Pill, Status, useAction, Input, Select, Icon } from '../ui'
 
 /** Projects in tree order with their full path as the label. */
 export function projectPaths(projects: Project[], parent = '', prefix = ''): { id: string; label: string }[] {
@@ -36,23 +36,24 @@ export default function Apps() {
 
     const all = apps.data ?? []
     const stats = [
-        [t('apps'), all.length],
-        [t('instances'), all.reduce((n, a) => n + a.instanceCount, 0)],
-        [t('building'), all.filter((a) => a.building).length],
-        [t('with HTTPS'), all.filter((a) => a.subdomainSsl || a.domains.some((d) => d.ssl)).length],
+        [t('apps'), all.length, 'squares-four'],
+        [t('instances'), all.reduce((n, a) => n + a.instanceCount, 0), 'stack'],
+        [t('building'), all.filter((a) => a.building).length, 'hammer'],
+        [t('with HTTPS'), all.filter((a) => a.subdomainSsl || a.domains.some((d) => d.ssl)).length, 'lock-simple'],
     ] as const
 
     return (
         <>
             <div className="stats w-full grid-flow-row grid-cols-2 border border-base-300 bg-base-100 sm:grid-flow-col sm:grid-cols-none">
-                {stats.map(([label, value]) => (
+                {stats.map(([label, value, icon]) => (
                     <div key={label} className="stat px-4 py-2">
+                        <div className="stat-figure text-primary"><Icon name={icon} className="text-2xl" /></div>
                         <div className="stat-title text-xs">{label}</div>
                         <div className="stat-value font-mono text-2xl">{value}</div>
                     </div>
                 ))}
             </div>
-            <Card title={t('Create app')}>
+            <Card icon="plus-circle" title={t('Create app')}>
                 <form className="flex flex-wrap items-end gap-3" onSubmit={(e) => { e.preventDefault(); create.run() }}>
                     <div className="min-w-48 flex-1">
                         <Field label={t('Name')}>
@@ -66,17 +67,17 @@ export default function Apps() {
                         </Select>
                     </Field>
                     <Check label={t('Has persistent data')} checked={persistent} onChange={setPersistent} />
-                    <Button type="submit" disabled={!name || create.busy}>{t('Create')}</Button>
+                    <Button icon="plus" type="submit" disabled={!name || create.busy}>{t('Create')}</Button>
                 </form>
                 <Status action={create} />
             </Card>
 
-            <Card title={t('Apps')} actions={<Input placeholder={t('Search')} value={filter} onChange={(e) => setFilter(e.target.value)} />}>
+            <Card icon="squares-four" title={t('Apps')} actions={<Input placeholder={t('Search')} value={filter} onChange={(e) => setFilter(e.target.value)} />}>
                 {apps.error && <Alert>{apps.error.message}</Alert>}
                 {apps.data?.length === 0 && <p className="text-sm opacity-60">{t('No apps yet.')}</p>}
                 {groups.map((g) => (
                     <div key={g.id}>
-                        <h3 className="mt-2 text-sm font-medium opacity-60">{g.label}</h3>
+                        <h3 className="mt-2 flex items-center gap-2 text-sm font-medium opacity-60"><Icon name="folder" />{g.label}</h3>
                         <div className="overflow-x-auto"><table className="table table-sm">
                             <tbody>
                                 {g.apps.map((a) => (
@@ -91,11 +92,11 @@ export default function Apps() {
                                             <div className="text-xs opacity-60">{a.description}</div>
                                         </td>
                                         <td>{a.building ? <Pill value="building" /> : a.deployedVersion ? `v${a.deployedVersion}` : t('Not deployed')}</td>
-                                        <td>×{a.instanceCount}</td>
+                                        <td><span className="flex items-center gap-1"><Icon name="stack" className="opacity-60" />×{a.instanceCount}</span></td>
                                         <td className="text-right">
                                             {!a.notExposed && a.defaultDomain && (
                                                 <a className="text-sm opacity-60" target="_blank" rel="noreferrer"
-                                                    href={`${a.subdomainSsl ? 'https' : 'http'}://${a.defaultDomain}`}>{t('Open')}</a>
+                                                    href={`${a.subdomainSsl ? 'https' : 'http'}://${a.defaultDomain}`}><Icon name="arrow-square-out" /> {t('Open')}</a>
                                             )}
                                         </td>
                                     </tr>
@@ -107,7 +108,7 @@ export default function Apps() {
                 {selected.length > 0 && (
                     <div className="flex items-center gap-3">
                         <Check label={t('Also delete their volumes')} checked={volumes} onChange={setVolumes} />
-                        <Button kind="danger" onClick={() => confirm(`${t('Delete these apps?')} ${selected.join(', ')}`) && remove.run()}>
+                        <Button kind="danger" icon="trash" onClick={() => confirm(`${t('Delete these apps?')} ${selected.join(', ')}`) && remove.run()}>
                             {t('Delete selected')}
                         </Button>
                     </div>
@@ -129,15 +130,15 @@ function Projects({ projects }: { projects: Project[] }) {
     const rename = useAction((p: Project) => api('PUT', `/projects/${p.id}`, p))
     const remove = useAction((id: string) => api('DELETE', `/projects/${id}`))
     return (
-        <Card title={t('Projects')}>
+        <Card icon="folders" title={t('Projects')}>
             {paths.map(({ id, label }) => {
                 const p = projects.find((x) => x.id === id)!
                 return (
                     <div key={id} className="flex items-center justify-between text-sm">
-                        <span>{label}</span>
+                        <span className="flex items-center gap-2"><Icon name="folder" className="opacity-60" />{label}</span>
                         <span>
-                            <Button kind="ghost" onClick={() => { const n = prompt(t('New name'), p.name); if (n) rename.run({ ...p, name: n }) }}>{t('Rename')}</Button>
-                            <Button kind="ghost" onClick={() => remove.run(id)}>{t('Delete')}</Button>
+                            <Button icon="pencil-simple" kind="ghost" onClick={() => { const n = prompt(t('New name'), p.name); if (n) rename.run({ ...p, name: n }) }}>{t('Rename')}</Button>
+                            <Button icon="trash" kind="ghost" onClick={() => remove.run(id)}>{t('Delete')}</Button>
                         </span>
                     </div>
                 )
@@ -148,7 +149,7 @@ function Projects({ projects }: { projects: Project[] }) {
                     <option value="">{t('Top level')}</option>
                     {paths.map((p) => <option key={p.id} value={p.id}>{p.label}</option>)}
                 </Select>
-                <Button type="submit" kind="secondary" disabled={!name}>{t('Add project')}</Button>
+                <Button icon="folder-plus" type="submit" kind="secondary" disabled={!name}>{t('Add project')}</Button>
             </form>
             <Status action={create} />
             <Status action={rename} />

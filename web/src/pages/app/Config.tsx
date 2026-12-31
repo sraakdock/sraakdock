@@ -12,7 +12,7 @@ export default function Config({ app, draft }: { app: App; draft: Draft }) {
     const projects = useProjects()
     return (
         <>
-            <Card title={t('General')}>
+            <Card icon="info" title={t('General')}>
                 <Field label={t('Description')}><Input value={v.description} onChange={(e) => set({ description: e.target.value })} /></Field>
                 <div className="grid gap-3 sm:grid-cols-2">
                     <Field label={t('Project')}>
@@ -40,7 +40,7 @@ export default function Config({ app, draft }: { app: App; draft: Draft }) {
                 <Check label={t('Internal only (not reachable over HTTP)')} checked={v.notExposed} onChange={(notExposed) => set({ notExposed })} />
             </Card>
 
-            <Card title={t('Environment variables')}>
+            <Card icon="brackets-curly" title={t('Environment variables')}>
                 <Rows items={v.envVars} onChange={(envVars) => set({ envVars })} blank={{ key: '', value: '' }} add={t('Add variable')}
                     render={(e, patch) => (
                         <>
@@ -50,7 +50,7 @@ export default function Config({ app, draft }: { app: App; draft: Draft }) {
                     )} />
             </Card>
 
-            <Card title={t('Persistent volumes')}>
+            <Card icon="database" title={t('Persistent volumes')}>
                 {!app.persistent ? (
                     <p className="text-sm opacity-60">{t('Volumes are available for apps created with persistent data.')}</p>
                 ) : (
@@ -65,7 +65,7 @@ export default function Config({ app, draft }: { app: App; draft: Draft }) {
                 )}
             </Card>
 
-            <Card title={t('Port mapping')}>
+            <Card icon="plugs" title={t('Port mapping')}>
                 <Rows items={v.ports} onChange={(ports) => set({ ports })} blank={{ containerPort: 0, hostPort: 0, protocol: 'tcp', publishMode: 'ingress' }} add={t('Add port')}
                     render={(p, patch) => (
                         <>
@@ -77,7 +77,7 @@ export default function Config({ app, draft }: { app: App; draft: Draft }) {
                     )} />
             </Card>
 
-            <Card title={t('Advanced')}>
+            <Card icon="wrench" title={t('Advanced')}>
                 <Field label={t('Service override (YAML)')} hint={t('Merged into the Docker service spec, for example resource limits or capabilities.')}>
                     <TextArea rows={6} value={v.serviceOverride} onChange={(e) => set({ serviceOverride: e.target.value })}
                         placeholder={'TaskTemplate:\n  Resources:\n    Limits:\n      MemoryBytes: 268435456'} />

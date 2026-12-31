@@ -25,12 +25,12 @@ function Password() {
         setNew('')
     })
     return (
-        <Card title={t('Change password')}>
+        <Card icon="password" title={t('Change password')}>
             <Field label={t('Current password')}><Input type="password" value={oldPassword} onChange={(e) => setOld(e.target.value)} /></Field>
             <Field label={t('New password')} hint={t('At least 8 characters. Other sessions are logged out.')}>
                 <Input type="password" autoComplete="new-password" value={newPassword} onChange={(e) => setNew(e.target.value)} />
             </Field>
-            <Button disabled={!oldPassword || newPassword.length < 8 || save.busy} onClick={() => save.run()}>{t('Change password')}</Button>
+            <Button icon="password" disabled={!oldPassword || newPassword.length < 8 || save.busy} onClick={() => save.run()}>{t('Change password')}</Button>
             <Status action={save} done={t('Password changed.')} />
         </Card>
     )
@@ -52,9 +52,9 @@ function TwoFactor() {
     })
     const on = system.data?.otpEnabled
     return (
-        <Card title={t('Two-factor login')}>
+        <Card icon="shield-check" title={t('Two-factor login')}>
             <p className="text-sm">{on ? t('Two-factor login is on.') : t('Two-factor login is off.')}</p>
-            {!on && !setup && <Button onClick={() => start.run()}>{t('Set up')}</Button>}
+            {!on && !setup && <Button icon="shield-check" onClick={() => start.run()}>{t('Set up')}</Button>}
             {setup && !on && (
                 <>
                     <p className="text-sm">{t('Scan with an authenticator app, then enter the code it shows.')}</p>
@@ -65,7 +65,7 @@ function TwoFactor() {
             {(on || setup) && (
                 <div className="flex gap-2">
                     <Input className="max-w-40" inputMode="numeric" placeholder={t('One-time code')} value={code} onChange={(e) => setCode(e.target.value)} />
-                    <Button kind={on ? 'danger' : 'primary'} disabled={code.length < 6} onClick={() => confirmCode.run(on ? 'disable' : 'enable')}>
+                    <Button icon={on ? 'shield-slash' : 'shield-check'} kind={on ? 'danger' : 'primary'} disabled={code.length < 6} onClick={() => confirmCode.run(on ? 'disable' : 'enable')}>
                         {on ? t('Turn off') : t('Turn on')}
                     </Button>
                 </div>

@@ -2,7 +2,7 @@ import { useQuery } from '@tanstack/react-query'
 import { useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import { api, type App } from '../../api'
-import { Button, Card, Check, Field, Pill, Status, useAction, Input, Select, TextArea } from '../../ui'
+import { Button, Card, Check, Field, Pill, Status, useAction, Input, Select, TextArea, Icon } from '../../ui'
 import type { Draft } from '../AppPage'
 
 export default function Http({ app, draft }: { app: App; draft: Draft }) {
@@ -19,16 +19,16 @@ export default function Http({ app, draft }: { app: App; draft: Draft }) {
     ]
     return (
         <>
-            <Card title={t('Domains')}>
+            <Card icon="globe" title={t('Domains')}>
                 <div className="overflow-x-auto"><table className="table table-sm">
                     <tbody>
                         {all.map((d) => (
                             <tr key={d.domain}>
-                                <td><a target="_blank" rel="noreferrer" href={`${d.ssl ? 'https' : 'http'}://${d.domain}`}>{d.domain}</a></td>
+                                <td><a target="_blank" rel="noreferrer" href={`${d.ssl ? 'https' : 'http'}://${d.domain}`} className="flex items-center gap-2"><Icon name="globe" className="opacity-60" />{d.domain}</a></td>
                                 <td>{d.ssl && <Pill value="HTTPS" />}</td>
                                 <td className="text-right">
-                                    {!d.ssl && <Button kind="secondary" disabled={ssl.busy} onClick={() => ssl.run(d.domain)}>{t('Enable HTTPS')}</Button>}
-                                    {!d.fixed && <Button kind="ghost" onClick={() => confirm(t('Remove this domain?')) && remove.run(d.domain)}>{t('Remove')}</Button>}
+                                    {!d.ssl && <Button icon="lock-simple" kind="secondary" disabled={ssl.busy} onClick={() => ssl.run(d.domain)}>{t('Enable HTTPS')}</Button>}
+                                    {!d.fixed && <Button icon="trash" kind="ghost" onClick={() => confirm(t('Remove this domain?')) && remove.run(d.domain)}>{t('Remove')}</Button>}
                                 </td>
                             </tr>
                         ))}
@@ -38,13 +38,13 @@ export default function Http({ app, draft }: { app: App; draft: Draft }) {
                 <Status action={remove} />
                 <div className="flex gap-2">
                     <Input value={domain} onChange={(e) => setDomain(e.target.value)} placeholder="www.example.com" />
-                    <Button kind="secondary" disabled={!domain || add.busy} onClick={() => add.run()}>{t('Add domain')}</Button>
+                    <Button icon="plus" kind="secondary" disabled={!domain || add.busy} onClick={() => add.run()}>{t('Add domain')}</Button>
                 </div>
                 <p className="text-xs opacity-60">{t('Point the domain\'s DNS record to this server first.')}</p>
                 <Status action={add} />
             </Card>
 
-            <Card title={t('Routing')}>
+            <Card icon="signpost" title={t('Routing')}>
                 <Field label={t('Container HTTP port')}>
                     <Input type="number" value={v.containerHttpPort} onChange={(e) => set({ containerHttpPort: Number(e.target.value) })} />
                 </Field>
@@ -65,7 +65,7 @@ export default function Http({ app, draft }: { app: App; draft: Draft }) {
                 </div>
             </Card>
 
-            <Card title={t('Password protection')}>
+            <Card icon="lock-key" title={t('Password protection')}>
                 <Check label={t('Require a user name and password')} checked={!!v.basicAuth}
                     onChange={(on) => set({ basicAuth: on ? { user: '', password: '' } : null })} />
                 {v.basicAuth && (
@@ -77,9 +77,9 @@ export default function Http({ app, draft }: { app: App; draft: Draft }) {
                 )}
             </Card>
 
-            <Card title={t('Custom nginx config')} actions={v.nginxTemplate
-                ? <Button kind="ghost" onClick={() => set({ nginxTemplate: '' })}>{t('Restore default')}</Button>
-                : <Button kind="secondary" onClick={() => set({ nginxTemplate: templates.data?.defaultApp ?? '' })}>{t('Customise')}</Button>}>
+            <Card icon="file-code" title={t('Custom nginx config')} actions={v.nginxTemplate
+                ? <Button icon="arrow-counter-clockwise" kind="ghost" onClick={() => set({ nginxTemplate: '' })}>{t('Restore default')}</Button>
+                : <Button icon="pencil-simple" kind="secondary" onClick={() => set({ nginxTemplate: templates.data?.defaultApp ?? '' })}>{t('Customise')}</Button>}>
                 {v.nginxTemplate
                     ? <TextArea rows={18} value={v.nginxTemplate} onChange={(e) => set({ nginxTemplate: e.target.value })} />
                     : <p className="text-sm opacity-60">{t('Using the built-in template.')}</p>}

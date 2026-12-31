@@ -3,7 +3,7 @@ import { useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import { Link, useNavigate, useParams } from 'react-router-dom'
 import { api, type App, type AppUpdate } from '../api'
-import { Alert, Button, Card, Check, Status, useAction, Input } from '../ui'
+import { Alert, Button, Card, Check, Status, useAction, Input, Icon } from '../ui'
 import Config from './app/Config'
 import Deploy from './app/Deploy'
 import Http from './app/Http'
@@ -42,21 +42,25 @@ function Editor({ app }: { app: App }) {
         await api('PUT', `/apps/${app.name}`, value)
         setDirty(false)
     })
-    const tabs = [['deploy', t('Deployment')], ['config', t('Configuration')], ['http', t('HTTP')], ['monitor', t('Logs and status')], ['danger', t('Danger zone')]]
+    const tabs = [
+        ['deploy', t('Deployment'), 'rocket-launch'], ['config', t('Configuration'), 'sliders-horizontal'], ['http', t('HTTP'), 'globe'],
+        ['monitor', t('Logs and status'), 'pulse'], ['danger', t('Danger zone'), 'warning-octagon'],
+    ]
 
     return (
         <>
-            <div className="flex items-baseline justify-between">
-                <h1 className="text-xl font-semibold"><Link to="/" className="opacity-50">~/apps/</Link>{app.name}</h1>
+            <div className="flex flex-wrap items-baseline justify-between gap-2">
+                <h1 className="text-xl font-semibold"><Icon name="cube" className="mr-2 align-middle text-primary" /><Link to="/" className="opacity-50">~/apps/</Link>{app.name}</h1>
                 {app.defaultDomain && !app.notExposed && (
                     <a className="text-sm link link-primary font-mono" target="_blank" rel="noreferrer"
                         href={`${app.subdomainSsl ? 'https' : 'http'}://${app.defaultDomain}`}>{app.defaultDomain}</a>
                 )}
             </div>
             <div role="tablist" className="tabs tabs-border overflow-x-auto">
-                {tabs.map(([id, label]) => (
+                {tabs.map(([id, label, icon]) => (
                     <button key={id} type="button" role="tab" aria-selected={tab === id} onClick={() => setTab(id)}
-                        className={`tab whitespace-nowrap ${tab === id ? 'tab-active' : ''}`}>
+                        className={`tab gap-1.5 whitespace-nowrap ${tab === id ? 'tab-active' : ''}`}>
+                        <Icon name={icon} className="text-base" />
                         {label}
                     </button>
                 ))}
@@ -71,8 +75,8 @@ function Editor({ app }: { app: App }) {
                     <div className="flex items-center justify-between gap-2">
                         <span className="text-sm">{t('You have unsaved changes.')}</span>
                         <span className="flex gap-2">
-                            <Button kind="secondary" onClick={() => setDirty(false)}>{t('Discard')}</Button>
-                            <Button disabled={save.busy} onClick={() => save.run()}>{t('Save and apply')}</Button>
+                            <Button icon="arrow-counter-clockwise" kind="secondary" onClick={() => setDirty(false)}>{t('Discard')}</Button>
+                            <Button icon="floppy-disk" disabled={save.busy} onClick={() => save.run()}>{t('Save and apply')}</Button>
                         </span>
                     </div>
                     <Status action={save} />
@@ -92,19 +96,19 @@ function Danger({ app }: { app: App }) {
     const remove = useAction(() => api('POST', '/apps/delete', { names: [app.name], deleteVolumes: volumes }), () => navigate('/'))
     return (
         <>
-            <Card title={t('Rename app')}>
+            <Card icon="pencil-simple" title={t('Rename app')}>
                 <p className="text-sm opacity-60">{t('The subdomain changes with the name, and its certificate must be requested again.')}</p>
                 <div className="flex gap-2">
                     <Input value={newName} onChange={(e) => setNewName(e.target.value)} placeholder={t('New name')} />
-                    <Button kind="secondary" disabled={!newName || rename.busy} onClick={() => rename.run()}>{t('Rename')}</Button>
+                    <Button icon="pencil-simple" kind="secondary" disabled={!newName || rename.busy} onClick={() => rename.run()}>{t('Rename')}</Button>
                 </div>
                 <Status action={rename} />
             </Card>
-            <Card title={t('Delete app')}>
+            <Card icon="trash" title={t('Delete app')}>
                 <p className="text-sm opacity-60">{t('Type the app name to confirm. This cannot be undone.')}</p>
                 <Input value={confirmName} onChange={(e) => setConfirmName(e.target.value)} placeholder={app.name} />
                 {app.persistent && <Check label={t('Also delete its volumes')} checked={volumes} onChange={setVolumes} />}
-                <Button kind="danger" disabled={confirmName !== app.name || remove.busy} onClick={() => remove.run()}>{t('Delete')}</Button>
+                <Button kind="danger" icon="trash" disabled={confirmName !== app.name || remove.busy} onClick={() => remove.run()}>{t('Delete')}</Button>
                 <Status action={remove} />
             </Card>
         </>

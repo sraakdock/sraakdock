@@ -5,6 +5,7 @@ import { useTranslation } from 'react-i18next'
 import { BrowserRouter, Link, NavLink, Route, Routes } from 'react-router-dom'
 import { api, getToken, setToken, type Disk, type System } from './api'
 import './i18n'
+import '@phosphor-icons/web/regular'
 import './index.css'
 import Account from './pages/Account'
 import AppPage from './pages/AppPage'
@@ -12,7 +13,7 @@ import Apps from './pages/Apps'
 import Cluster from './pages/Cluster'
 import Login from './pages/Login'
 import SystemPage from './pages/System'
-import { Alert, Button } from './ui'
+import { Alert, Button, Icon } from './ui'
 
 // Dark unless the visitor or their system says otherwise.
 const theme = localStorage.getItem('sraakdock-theme') ?? (matchMedia('(prefers-color-scheme: light)').matches ? 'light' : 'dark')
@@ -40,10 +41,10 @@ function Shell() {
     }, [dark])
 
     const nav = [
-        ['/', t('Apps')],
-        ['/cluster', t('Cluster')],
-        ['/system', t('System')],
-        ['/account', t('Account')],
+        ['/', t('Apps'), 'squares-four'],
+        ['/cluster', t('Cluster'), 'hard-drives'],
+        ['/system', t('System'), 'gear-six'],
+        ['/account', t('Account'), 'user-circle'],
     ]
     return (
         <>
@@ -55,18 +56,18 @@ function Shell() {
                     </Link>
                     <nav className="order-last w-full overflow-x-auto sm:order-none sm:w-auto sm:flex-1">
                         <ul className="menu menu-horizontal menu-sm flex-nowrap gap-1 p-0">
-                            {nav.map(([to, label]) => (
+                            {nav.map(([to, label, icon]) => (
                                 <li key={to}>
-                                    <NavLink to={to} end={to === '/'} className={({ isActive }) => (isActive ? 'menu-active' : '')}>{label}</NavLink>
+                                    <NavLink to={to} end={to === '/'} className={({ isActive }) => (isActive ? 'menu-active' : '')}><Icon name={icon} className="hidden text-base sm:inline" />{label}</NavLink>
                                 </li>
                             ))}
                         </ul>
                     </nav>
-                    <label className="ml-auto flex cursor-pointer items-center gap-2 font-mono text-xs">
-                        {t('Dark')}
-                        <input type="checkbox" className="toggle toggle-xs toggle-primary" checked={dark} onChange={(e) => setDark(e.target.checked)} />
+                    <label className="ml-auto flex cursor-pointer items-center gap-2 text-base">
+                        <Icon name={dark ? 'moon' : 'sun'} />
+                        <input type="checkbox" className="toggle toggle-xs toggle-primary" aria-label={t('Dark')} checked={dark} onChange={(e) => setDark(e.target.checked)} />
                     </label>
-                    <Button kind="ghost" onClick={() => api('POST', '/auth/logout').finally(() => setToken(''))}>{t('Log out')}</Button>
+                    <Button kind="ghost" icon="sign-out" onClick={() => api('POST', '/auth/logout').finally(() => setToken(''))}>{t('Log out')}</Button>
                 </div>
             </header>
             <main className="mx-auto max-w-5xl space-y-4 px-4 py-6">

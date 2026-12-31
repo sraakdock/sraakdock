@@ -3,6 +3,11 @@ import { useMutation } from '@tanstack/react-query'
 import type { ButtonHTMLAttributes, InputHTMLAttributes, ReactNode, SelectHTMLAttributes, TextareaHTMLAttributes } from 'react'
 import { useTranslation } from 'react-i18next'
 
+/** A Phosphor icon; decorative, so the text next to it carries the meaning. */
+export function Icon({ name, className = '' }: { name: string; className?: string }) {
+    return <i aria-hidden="true" className={`ph ph-${name} ${className}`} />
+}
+
 const kinds = {
     primary: 'btn-primary',
     secondary: 'btn-outline',
@@ -10,8 +15,13 @@ const kinds = {
     ghost: 'btn-ghost',
 }
 
-export function Button({ kind = 'primary', className = '', ...props }: ButtonHTMLAttributes<HTMLButtonElement> & { kind?: keyof typeof kinds }) {
-    return <button type="button" {...props} className={`btn btn-sm ${kinds[kind]} ${className}`} />
+export function Button({ kind = 'primary', icon, className = '', children, ...props }: ButtonHTMLAttributes<HTMLButtonElement> & { kind?: keyof typeof kinds; icon?: string }) {
+    return (
+        <button type="button" {...props} className={`btn btn-sm ${kinds[kind]} ${className}`}>
+            {icon && <Icon name={icon} className="text-base" />}
+            {children}
+        </button>
+    )
 }
 
 export function Input({ className = '', type, ...props }: InputHTMLAttributes<HTMLInputElement>) {
@@ -27,13 +37,13 @@ export function TextArea({ className = '', ...props }: TextareaHTMLAttributes<HT
     return <textarea spellCheck={false} {...props} className={`textarea w-full font-mono text-xs leading-5 ${className}`} />
 }
 
-export function Card({ title, actions, children }: { title?: ReactNode; actions?: ReactNode; children: ReactNode }) {
+export function Card({ title, icon = 'hash', actions, children }: { title?: ReactNode; icon?: string; actions?: ReactNode; children: ReactNode }) {
     return (
         <section className="card card-border border-base-300 bg-base-100">
             <div className="card-body gap-3 p-4">
                 {(title || actions) && (
                     <div className="flex flex-wrap items-center justify-between gap-2">
-                        <h2 className="card-title text-sm"><span className="text-primary">#</span>{title}</h2>
+                        <h2 className="card-title text-sm"><Icon name={icon} className="text-lg text-primary" />{title}</h2>
                         <div className="flex gap-2">{actions}</div>
                     </div>
                 )}
@@ -64,7 +74,13 @@ export function Check({ label, checked, onChange, disabled }: { label: ReactNode
 
 export function Alert({ kind = 'error', children }: { kind?: 'error' | 'warning' | 'success'; children: ReactNode }) {
     const colors = { error: 'alert-error', warning: 'alert-warning', success: 'alert-success' }
-    return <div role="alert" className={`alert alert-soft ${colors[kind]} py-2 text-sm`}>{children}</div>
+    const icons = { error: 'x-circle', warning: 'warning', success: 'check-circle' }
+    return (
+        <div role="alert" className={`alert alert-soft ${colors[kind]} py-2 text-sm`}>
+            <Icon name={icons[kind]} className="text-lg" />
+            <span>{children}</span>
+        </div>
+    )
 }
 
 const tones: Record<string, string> = {
@@ -78,8 +94,26 @@ const tones: Record<string, string> = {
     queued: 'badge-warning',
 }
 
+const marks: Record<string, string> = {
+    success: 'check',
+    running: 'play',
+    ready: 'check',
+    deployed: 'rocket-launch',
+    failed: 'x',
+    rejected: 'x',
+    building: 'hammer',
+    queued: 'clock',
+    shutdown: 'stop',
+    HTTPS: 'lock-simple',
+}
+
 export function Pill({ value }: { value: string }) {
-    return <span className={`badge badge-soft badge-sm ${tones[value] ?? ''}`}>{value}</span>
+    return (
+    <span className={`badge badge-soft badge-sm ${tones[value] ?? ''}`}>
+        {marks[value] && <Icon name={marks[value]} />}
+        {value}
+    </span>
+    )
 }
 
 /** Terminal style window for logs and commands. */
@@ -90,7 +124,7 @@ export function Terminal({ title, children }: { title: string; children: ReactNo
                 <span className="size-2.5 rounded-full bg-[#f47272]" />
                 <span className="size-2.5 rounded-full bg-[#f2c45a]" />
                 <span className="size-2.5 rounded-full bg-[#5fd39a]" />
-                <span className="ml-2 font-mono text-xs opacity-60">{title}</span>
+                <span className="ml-2 flex items-center gap-1.5 font-mono text-xs opacity-60"><Icon name="terminal-window" />{title}</span>
             </div>
             <pre className="max-h-96 overflow-auto p-3 text-xs leading-5 break-all whitespace-pre-wrap">{children}</pre>
         </div>
@@ -125,10 +159,10 @@ export function Rows<T>({ items, onChange, blank, render, add }: {
             {items.map((item, i) => (
                 <div key={i} className="flex flex-wrap items-center gap-2 sm:flex-nowrap">
                     {render(item, (patch) => onChange(items.map((x, j) => (j === i ? { ...x, ...patch } : x))))}
-                    <Button kind="ghost" onClick={() => onChange(items.filter((_, j) => j !== i))}>{t('Remove')}</Button>
+                    <Button kind="ghost" icon="trash" onClick={() => onChange(items.filter((_, j) => j !== i))}>{t('Remove')}</Button>
                 </div>
             ))}
-            <Button kind="secondary" onClick={() => onChange([...items, { ...blank }])}>+ {add}</Button>
+            <Button kind="secondary" icon="plus" onClick={() => onChange([...items, { ...blank }])}>{add}</Button>
         </div>
     )
 }

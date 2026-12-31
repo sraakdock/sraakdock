@@ -24,7 +24,10 @@ export default function Deploy({ app, draft }: { app: App; draft: Draft }) {
     })
     const rollback = useAction((version: number) => api('POST', `/apps/${app.name}/rollback`, { version }))
 
-    const methods = [['archive', t('Upload tarball')], ['git', t('Git repository')], ['image', t('Docker image')], ['dockerfile', 'Dockerfile'], ['definition', 'captain-definition']]
+    const methods = [
+        ['archive', t('Upload tarball'), 'upload-simple'], ['git', t('Git repository'), 'git-branch'], ['image', t('Docker image'), 'package'],
+        ['dockerfile', 'Dockerfile', 'file-code'], ['definition', 'captain-definition', 'brackets-curly'],
+    ]
     const placeholders: Record<string, string> = {
         dockerfile: 'FROM nginx:alpine',
         definition: '{ "schemaVersion": 2, "dockerfileLines": ["FROM nginx:alpine"] }',
@@ -33,10 +36,10 @@ export default function Deploy({ app, draft }: { app: App; draft: Draft }) {
 
     return (
         <>
-            <Card title={t('Deploy')}>
+            <Card icon="rocket-launch" title={t('Deploy')}>
                 <div className="join join-vertical sm:join-horizontal">
-                    {methods.map(([id, label]) => (
-                        <Button key={id} className="join-item" kind={method === id ? 'primary' : 'secondary'} onClick={() => { setMethod(id); setContent('') }}>{label}</Button>
+                    {methods.map(([id, label, icon]) => (
+                        <Button key={id} icon={icon} className="join-item" kind={method === id ? 'primary' : 'secondary'} onClick={() => { setMethod(id); setContent('') }}>{label}</Button>
                     ))}
                 </div>
                 {method === 'archive' && (
@@ -49,11 +52,11 @@ export default function Deploy({ app, draft }: { app: App; draft: Draft }) {
                     <TextArea rows={8} value={content} onChange={(e) => setContent(e.target.value)} placeholder={placeholders[method]} />
                 )}
                 {method === 'git' && <GitForm app={app} draft={draft} />}
-                <Button disabled={!ready || deploy.busy} onClick={() => deploy.run()}>{method === 'git' ? t('Build now') : t('Deploy')}</Button>
+                <Button icon="rocket-launch" disabled={!ready || deploy.busy} onClick={() => deploy.run()}>{method === 'git' ? t('Build now') : t('Deploy')}</Button>
                 <Status action={deploy} />
             </Card>
 
-            <Card title={t('Versions')}>
+            <Card icon="clock-counter-clockwise" title={t('Versions')}>
                 <div className="overflow-x-auto"><table className="table table-sm">
                     <thead><tr><th>{t('Version')}</th><th>{t('Status')}</th><th>{t('Source')}</th><th>{t('Created')}</th><th></th></tr></thead>
                     <tbody>
@@ -64,9 +67,9 @@ export default function Deploy({ app, draft }: { app: App; draft: Draft }) {
                                 <td>{b.sourceType} <span className="text-xs opacity-60">{b.gitHash.slice(0, 8)}</span></td>
                                 <td>{new Date(b.createdAt).toLocaleString()}</td>
                                 <td className="text-right">
-                                    <Button kind="ghost" onClick={() => setOpen(open === b.version ? null : b.version)}>{t('Log')}</Button>
+                                    <Button icon="scroll" kind="ghost" onClick={() => setOpen(open === b.version ? null : b.version)}>{t('Log')}</Button>
                                     {b.status === 'success' && b.version !== app.deployedVersion && (
-                                        <Button kind="secondary" disabled={rollback.busy} onClick={() => rollback.run(b.version)}>{t('Roll back')}</Button>
+                                        <Button icon="arrow-counter-clockwise" kind="secondary" disabled={rollback.busy} onClick={() => rollback.run(b.version)}>{t('Roll back')}</Button>
                                     )}
                                 </td>
                             </tr>
@@ -125,7 +128,7 @@ function Token({ app }: { app: App }) {
     const { t } = useTranslation()
     const toggle = useAction((enabled: boolean) => api('PUT', `/apps/${app.name}/token`, { enabled }))
     return (
-        <Card title={t('Deploy token')}>
+        <Card icon="key" title={t('Deploy token')}>
             <p className="text-sm opacity-60">{t('Lets CI deploy this app without the admin password.')}</p>
             <Check label={t('Enabled')} checked={!!app.deployToken} disabled={toggle.busy} onChange={(v) => toggle.run(v)} />
             {app.deployToken && (

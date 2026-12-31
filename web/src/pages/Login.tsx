@@ -24,7 +24,7 @@ export default function Login() {
                 <h1 className="text-2xl font-bold">sraak<span className="text-primary">dock</span></h1>
                 <p className="font-mono text-xs opacity-60">$ {t('ship containers to your own servers')}</p>
             </div>
-            <Card title={t('Log in')}>
+            <Card icon="lock-key" title={t('Log in')}>
                 <form onSubmit={submit} className="space-y-3">
                     <Field label={t('Password')}>
                         <Input type="password" autoFocus value={password} onChange={(e) => setPassword(e.target.value)} />
@@ -34,7 +34,7 @@ export default function Login() {
                             <Input inputMode="numeric" autoComplete="one-time-code" autoFocus value={otp} onChange={(e) => setOtp(e.target.value)} />
                         </Field>
                     )}
-                    <Button type="submit" disabled={login.busy} className="w-full">{t('Log in')}</Button>
+                    <Button type="submit" icon="sign-in" disabled={login.busy} className="w-full">{t('Log in')}</Button>
                     <Status action={login} />
                 </form>
             </Card>
