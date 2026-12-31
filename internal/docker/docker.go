@@ -12,6 +12,7 @@ import (
 	"io"
 	"os"
 	"os/exec"
+	"slices"
 	"strings"
 
 	"github.com/moby/moby/api/types/swarm"
@@ -142,7 +143,24 @@ func (d *Docker) Logs(ctx context.Context, service string, lines int) (string, e
 		return "", err
 	}
 	defer r.Close()
-	return demux(r)
+	out, err := demux(r)
+	return newest(out, lines), err
+}
+
+// newest returns the last n lines in time order. Docker returns a service's logs
+// container by container, replaced ones included, so the latest lines are not
+// necessarily at the end. Each line starts with a fixed width timestamp.
+func newest(logs string, n int) string {
+	all := strings.SplitAfter(logs, "\n")
+	if all[len(all)-1] == "" {
+		all = all[:len(all)-1]
+	}
+	stamp := func(line string) string {
+		t, _, _ := strings.Cut(line, " ")
+		return t
+	}
+	slices.SortStableFunc(all, func(a, b string) int { return strings.Compare(stamp(a), stamp(b)) })
+	return strings.Join(all[max(0, len(all)-n):], "")
 }
 
 // demux strips Docker's 8 byte stream headers.
