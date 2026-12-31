@@ -103,7 +103,6 @@ type AppUpdate struct {
 	InstanceCount     uint64           `json:"instanceCount"`
 	NotExposed        bool             `json:"notExposed"`
 	ContainerHTTPPort uint32           `json:"containerHttpPort"`
-	ForceSSL          bool             `json:"forceSsl"`
 	Websocket         bool             `json:"websocket"`
 	NodeID            string           `json:"nodeId"`
 	EnvVars           []model.KeyValue `json:"envVars"`
@@ -224,7 +223,7 @@ func (c *Core) UpdateApp(ctx context.Context, name string, u AppUpdate) (*model.
 	old := *a
 	a.ProjectID, a.Description, a.Tags = u.ProjectID, u.Description, nonNil(u.Tags)
 	a.InstanceCount, a.NotExposed, a.ContainerHTTPPort = u.InstanceCount, u.NotExposed, u.ContainerHTTPPort
-	a.ForceSSL, a.Websocket, a.NodeID = u.ForceSSL, u.Websocket, u.NodeID
+	a.Websocket, a.NodeID = u.Websocket, u.NodeID
 	a.EnvVars, a.Volumes, a.Ports = env, nonNil(u.Volumes), nonNil(u.Ports)
 	a.EnvInBuild = u.EnvInBuild
 	a.RedirectDomain, a.RedirectCode = u.RedirectDomain, u.RedirectCode

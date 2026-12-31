@@ -18,7 +18,6 @@ paths:
     get: { summary: Server settings, responses: { "200": { description: OK, content: { application/json: { schema: { $ref: "#/components/schemas/System" } } } } } }
   /api/v1/system/domain: { put: { summary: "Set {rootDomain, dashboardDomain, force}", responses: { "200": { description: OK } } } }
   /api/v1/system/ssl: { post: { summary: "Issue the dashboard certificate {email}", responses: { "200": { description: OK } } } }
-  /api/v1/system/force-ssl: { put: { summary: "Redirect the dashboard to HTTPS {enabled}", responses: { "200": { description: OK } } } }
   /api/v1/system/nginx:
     get: { summary: Custom and default nginx templates, responses: { "200": { description: OK } } }
     put: { summary: "Set {base, root}; empty restores the default", responses: { "200": { description: OK } } }
@@ -98,7 +97,7 @@ components:
     Domain: { type: object, required: [domain, ssl], properties: { domain: { type: string }, ssl: { type: boolean } } }
     AppConfig:
       type: object
-      required: [projectId, description, tags, instanceCount, notExposed, containerHttpPort, forceSsl, websocket, nodeId, envVars, envInBuild, volumes, ports, redirectDomain, redirectCode, nginxTemplate, serviceOverride]
+      required: [projectId, description, tags, instanceCount, notExposed, containerHttpPort, websocket, nodeId, envVars, envInBuild, volumes, ports, redirectDomain, redirectCode, nginxTemplate, serviceOverride]
       properties:
         projectId: { type: string }
         description: { type: string }
@@ -106,7 +105,6 @@ components:
         instanceCount: { type: integer }
         notExposed: { type: boolean }
         containerHttpPort: { type: integer }
-        forceSsl: { type: boolean }
         websocket: { type: boolean }
         nodeId: { type: string }
         envVars: { type: array, items: { $ref: "#/components/schemas/KeyValue" } }
@@ -142,7 +140,7 @@ components:
             basicAuth: { oneOf: [ { type: "null" }, { type: object, required: [user], properties: { user: { type: string } } } ] }
             git: { oneOf: [ { type: "null" }, { type: object, required: [repo, branch, user, hasPassword, hasSshKey, webhookToken, github], properties: { repo: { type: string }, branch: { type: string }, user: { type: string }, hasPassword: { type: boolean }, hasSshKey: { type: boolean }, webhookToken: { type: string }, github: { type: boolean } } } ] }
     Build: { type: object, required: [id, app, version, status, sourceType, image, gitHash, createdAt], properties: { id: { type: integer }, app: { type: string }, version: { type: integer }, status: { type: string, enum: [queued, building, success, failed] }, sourceType: { type: string }, image: { type: string }, gitHash: { type: string }, createdAt: { type: string }, finishedAt: { type: [string, "null"] } } }
-    System: { type: object, required: [version, rootDomain, dashboardDomain, dashboardSsl, forceSsl, email, acmeStaging, otpEnabled, defaultRegistry, demoMode], properties: { version: { type: string }, rootDomain: { type: string }, dashboardDomain: { type: string }, dashboardSsl: { type: boolean }, forceSsl: { type: boolean }, email: { type: string }, acmeStaging: { type: boolean }, otpEnabled: { type: boolean }, defaultRegistry: { type: string }, demoMode: { type: boolean } } }
+    System: { type: object, required: [version, rootDomain, dashboardDomain, dashboardSsl, email, acmeStaging, otpEnabled, defaultRegistry, demoMode], properties: { version: { type: string }, rootDomain: { type: string }, dashboardDomain: { type: string }, dashboardSsl: { type: boolean }, email: { type: string }, acmeStaging: { type: boolean }, otpEnabled: { type: boolean }, defaultRegistry: { type: string }, demoMode: { type: boolean } } }
     Sample: { type: object, required: [time, cpu, cores, memUsed, memTotal, diskUsed, diskTotal, rx, tx], properties: { time: { type: integer }, cpu: { type: number }, cores: { type: integer }, memUsed: { type: integer }, memTotal: { type: integer }, diskUsed: { type: integer }, diskTotal: { type: integer }, rx: { type: number }, tx: { type: number } } }
     NodeMetrics: { type: object, required: [id, hostname, role, online, latest], properties: { id: { type: string }, hostname: { type: string }, role: { type: string }, online: { type: boolean }, latest: { oneOf: [ { type: "null" }, { $ref: "#/components/schemas/Sample" } ] } } }
     Metrics: { type: object, required: [nodes, series], properties: { nodes: { type: array, items: { $ref: "#/components/schemas/NodeMetrics" } }, series: { type: array, items: { $ref: "#/components/schemas/Sample" } } } }

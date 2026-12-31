@@ -129,7 +129,7 @@ def site(text):
     return f"FROM nginx:1.29-alpine\nRUN echo '{text}' > /usr/share/nginx/html/index.html\n"
 
 
-KEYS = ["projectId", "description", "tags", "instanceCount", "notExposed", "containerHttpPort", "forceSsl", "websocket",
+KEYS = ["projectId", "description", "tags", "instanceCount", "notExposed", "containerHttpPort", "websocket",
         "nodeId", "envVars", "envInBuild", "volumes", "ports", "redirectDomain", "redirectCode", "nginxTemplate", "serviceOverride"]
 
 
@@ -292,7 +292,6 @@ def stage_http():
         deploy("secure", "dockerfile", site("over-tls"))
         api("POST", "/apps/secure/ssl", {"domain": ""})
         page(url("secure", "https"), "over-tls")
-        update("secure", forceSsl=True)
         h = page(url("secure"), status=302)
         assert h["Location"] == url("secure", "https")
 

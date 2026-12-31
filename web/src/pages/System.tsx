@@ -26,7 +26,6 @@ function Domain({ system }: { system: System }) {
     const [email, setEmail] = useState(system.email)
     const save = useAction(() => api('PUT', '/system/domain', { rootDomain: root, dashboardDomain: dash, force }))
     const ssl = useAction(() => api('POST', '/system/ssl', { email }))
-    const redirect = useAction((enabled: boolean) => api('PUT', '/system/force-ssl', { enabled }))
     return (
         <Card icon="globe" title={t('Domain and HTTPS')} actions={<Pill value={`v${system.version}`} />}>
             <div className="grid gap-3 sm:grid-cols-2">
@@ -46,9 +45,7 @@ function Domain({ system }: { system: System }) {
                 </Button>
                 {system.acmeStaging && <Pill value={t('test certificates')} />}
             </div>
-            <Check label={t('Redirect dashboard HTTP to HTTPS')} checked={system.forceSsl} disabled={!system.dashboardSsl} onChange={(v) => redirect.run(v)} />
             <Status action={ssl} done={t('Certificate installed.')} />
-            <Status action={redirect} />
         </Card>
     )
 }

@@ -54,7 +54,6 @@ type App struct {
 	InstanceCount     uint64     `json:"instanceCount"`
 	NotExposed        bool       `json:"notExposed"`
 	ContainerHTTPPort uint32     `json:"containerHttpPort"`
-	ForceSSL          bool       `json:"forceSsl"`
 	Websocket         bool       `json:"websocket"`
 	NodeID            string     `json:"nodeId"`
 	EnvVars           []KeyValue `json:"envVars"`
@@ -139,7 +138,6 @@ type Settings struct {
 	RootDomain      string          `json:"rootDomain"`
 	DashboardDomain string          `json:"dashboardDomain"`
 	DashboardSSL    bool            `json:"dashboardSsl"`
-	ForceSSL        bool            `json:"forceSsl"`
 	Email           string          `json:"email"`
 	ACMEStaging     bool            `json:"acmeStaging"`
 	PasswordHash    string          `json:"passwordHash"`

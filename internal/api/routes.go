@@ -104,7 +104,6 @@ type systemView struct {
 	RootDomain      string `json:"rootDomain"`
 	DashboardDomain string `json:"dashboardDomain"`
 	DashboardSSL    bool   `json:"dashboardSsl"`
-	ForceSSL        bool   `json:"forceSsl"`
 	Email           string `json:"email"`
 	ACMEStaging     bool   `json:"acmeStaging"`
 	OTPEnabled      bool   `json:"otpEnabled"`
@@ -117,7 +116,7 @@ func (s *Server) system(http.ResponseWriter, *http.Request) (any, error) {
 	if err != nil {
 		return nil, err
 	}
-	return systemView{config.Version, m.RootDomain, m.DashboardDomain, m.DashboardSSL, m.ForceSSL, m.Email,
+	return systemView{config.Version, m.RootDomain, m.DashboardDomain, m.DashboardSSL, m.Email,
 		m.ACMEStaging, m.OTPSecretEnc != "", m.DefaultRegistry, s.demoIP != ""}, nil
 }
 
@@ -182,15 +181,6 @@ func (s *Server) routes() []route {
 				return nil, err
 			}
 			return ok(c.EnableDashboardSSL(r.Context(), q.Email))
-		}},
-		{"PUT /api/v1/system/force-ssl", sessionAuth, func(w http.ResponseWriter, r *http.Request) (any, error) {
-			q, err := decode[struct {
-				Enabled bool `json:"enabled"`
-			}](w, r)
-			if err != nil {
-				return nil, err
-			}
-			return ok(c.SetForceSSL(r.Context(), q.Enabled))
 		}},
 		{"GET /api/v1/system/nginx", sessionAuth, func(http.ResponseWriter, *http.Request) (any, error) {
 			m, err := c.Store.Settings()

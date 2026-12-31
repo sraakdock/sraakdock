@@ -346,40 +346,6 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
-    "/api/v1/system/force-ssl": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        get?: never;
-        /** Redirect the dashboard to HTTPS {enabled} */
-        put: {
-            parameters: {
-                query?: never;
-                header?: never;
-                path?: never;
-                cookie?: never;
-            };
-            requestBody?: never;
-            responses: {
-                /** @description OK */
-                200: {
-                    headers: {
-                        [name: string]: unknown;
-                    };
-                    content?: never;
-                };
-            };
-        };
-        post?: never;
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
     "/api/v1/system/nginx": {
         parameters: {
             query?: never;
@@ -1961,7 +1927,6 @@ export interface components {
             instanceCount: number;
             notExposed: boolean;
             containerHttpPort: number;
-            forceSsl: boolean;
             websocket: boolean;
             nodeId: string;
             envVars: components["schemas"]["KeyValue"][];
@@ -2026,7 +1991,6 @@ export interface components {
             rootDomain: string;
             dashboardDomain: string;
             dashboardSsl: boolean;
-            forceSsl: boolean;
             email: string;
             acmeStaging: boolean;
             otpEnabled: boolean;

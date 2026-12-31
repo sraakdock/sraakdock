@@ -168,10 +168,6 @@ func serve() error {
 		go func() {
 			if err := c.EnableDashboardSSL(ctx, boot.Email); err != nil {
 				log.Error("enabling HTTPS; retry from Settings", "error", err)
-				return
-			}
-			if err := c.SetForceSSL(ctx, true); err != nil {
-				log.Error("forcing HTTPS", "error", err)
 			}
 		}()
 	}

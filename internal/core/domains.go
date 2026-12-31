@@ -304,7 +304,7 @@ func (c *Core) SetRootDomain(ctx context.Context, root, dashboard string, force 
 	if err := c.Store.UpdateSettings(func(s *model.Settings) error {
 		s.RootDomain, s.DashboardDomain = root, dashboard
 		if dashChanged {
-			s.DashboardSSL, s.ForceSSL = false, false
+			s.DashboardSSL = false
 		}
 		return nil
 	}); err != nil {
@@ -333,19 +333,6 @@ func (c *Core) EnableDashboardSSL(ctx context.Context, email string) error {
 		return err
 	}
 	if err := c.Store.UpdateSettings(func(s *model.Settings) error { s.DashboardSSL = true; return nil }); err != nil {
-		return err
-	}
-	return c.ReloadProxy(ctx)
-}
-
-func (c *Core) SetForceSSL(ctx context.Context, on bool) error {
-	if err := c.Store.UpdateSettings(func(s *model.Settings) error {
-		if on && !s.DashboardSSL {
-			return Invalid("enable HTTPS first")
-		}
-		s.ForceSSL = on
-		return nil
-	}); err != nil {
 		return err
 	}
 	return c.ReloadProxy(ctx)

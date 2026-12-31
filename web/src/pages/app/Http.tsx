@@ -48,7 +48,6 @@ export default function Http({ app, draft }: { app: App; draft: Draft }) {
                 <Field label={t('Container HTTP port')}>
                     <Input type="number" value={v.containerHttpPort} onChange={(e) => set({ containerHttpPort: Number(e.target.value) })} />
                 </Field>
-                <Check label={t('Redirect HTTP to HTTPS (on domains with a certificate)')} checked={v.forceSsl} onChange={(forceSsl) => set({ forceSsl })} />
                 <Check label={t('WebSocket support')} checked={v.websocket} onChange={(websocket) => set({ websocket })} />
                 <div className="grid gap-3 sm:grid-cols-2">
                     <Field label={t('Redirect all domains to')}>

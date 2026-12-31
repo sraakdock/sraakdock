@@ -14,7 +14,7 @@ export type Draft = { value: AppUpdate; set: (patch: Partial<AppUpdate>) => void
 function toDraft(a: App): AppUpdate {
     return {
         projectId: a.projectId, description: a.description, tags: a.tags, instanceCount: a.instanceCount,
-        notExposed: a.notExposed, containerHttpPort: a.containerHttpPort, forceSsl: a.forceSsl, websocket: a.websocket,
+        notExposed: a.notExposed, containerHttpPort: a.containerHttpPort, websocket: a.websocket,
         nodeId: a.nodeId, envVars: a.envVars, envInBuild: a.envInBuild, volumes: a.volumes, ports: a.ports, redirectDomain: a.redirectDomain,
         redirectCode: a.redirectCode, nginxTemplate: a.nginxTemplate, serviceOverride: a.serviceOverride,
         basicAuth: a.basicAuth ? { user: a.basicAuth.user, password: '' } : null,

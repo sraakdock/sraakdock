@@ -84,7 +84,7 @@ func (c *Core) proxyFiles() (map[string]string, error) {
 	}
 	root := proxy.Root{
 		Domain: s.DashboardDomain, Upstream: fmt.Sprintf("%s:%d", config.ControlService, config.ControlPort),
-		WebRoot: webroot, SSL: s.DashboardSSL, ForceSSL: s.ForceSSL,
+		WebRoot: webroot, SSL: s.DashboardSSL, ForceSSL: s.DashboardSSL,
 	}
 	root.CertPath, root.KeyPath = certPaths(s.DashboardDomain)
 	files["conf.d/00-root.conf"], err = proxy.Render(or(s.NginxRoot, proxy.RootTemplate), root)
@@ -148,7 +148,8 @@ func (c *Core) appProxy(s model.Settings, a *model.App) (proxy.App, error) {
 		}
 	}
 	for _, d := range domains {
-		srv := proxy.Server{Domain: d.Domain, SSL: d.SSL, ForceSSL: a.ForceSSL}
+		// HTTPS is always used where there is a certificate.
+		srv := proxy.Server{Domain: d.Domain, SSL: d.SSL, ForceSSL: d.SSL}
 		srv.CertPath, srv.KeyPath = certPaths(d.Domain)
 		if a.RedirectDomain != "" && d.Domain != a.RedirectDomain {
 			scheme := "$scheme"
