@@ -66,7 +66,7 @@ Image names, ports and limits can be overridden in
 
 - Apps built on the server stay on it unless a push registry is set.
 - Disk usage and image cleanup cover the main server only.
-- Persistent apps are pinned to one server; their volumes are not copied.
+- Apps with volumes are pinned to one server; their volumes are not copied.
 
 Not yet included: backup and restore, one-click apps, Compose import, language
 presets, NetData, GoAccess, self-update and alerts.

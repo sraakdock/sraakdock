@@ -57,7 +57,7 @@ func (c *Core) checkProject(id string) error {
 }
 
 // CreateApp registers an app and starts a placeholder service for it.
-func (c *Core) CreateApp(ctx context.Context, name, projectID string, persistent bool) (*model.App, error) {
+func (c *Core) CreateApp(ctx context.Context, name, projectID string) (*model.App, error) {
 	if err := validAppName(name); err != nil {
 		return nil, err
 	}
@@ -81,12 +81,9 @@ func (c *Core) CreateApp(ctx context.Context, name, projectID string, persistent
 		}
 	}
 	a := &model.App{
-		Name: name, ProjectID: projectID, Persistent: persistent, InstanceCount: 1,
+		Name: name, ProjectID: projectID, InstanceCount: 1,
 		ContainerHTTPPort: 80, Websocket: true, RedirectCode: 302, CreatedAt: time.Now().UTC(),
 		Tags: []string{}, EnvVars: []model.KeyValue{}, Volumes: []model.Volume{}, Ports: []model.Port{}, Domains: []model.Domain{},
-	}
-	if persistent {
-		a.NodeID = c.NodeID
 	}
 	if err := c.Store.PutApp(a); err != nil {
 		return nil, err
@@ -137,16 +134,13 @@ func (u *AppUpdate) validate(a *model.App, s model.Settings) error {
 	if u.InstanceCount > 100 {
 		return Invalid("instance count is too large")
 	}
-	if a.Persistent && u.InstanceCount > 1 {
-		return Invalid("an app with persistent data can run only one instance")
+	if len(u.Volumes) > 0 && u.InstanceCount > 1 {
+		return Invalid("an app with volumes can run only one instance")
 	}
 	for _, e := range u.EnvVars {
 		if !envKeyRe.MatchString(e.Key) {
 			return Invalid("invalid environment variable name %q", e.Key)
 		}
-	}
-	if len(u.Volumes) > 0 && !a.Persistent {
-		return Invalid("volumes need an app created with persistent data")
 	}
 	for _, v := range u.Volumes {
 		if !strings.HasPrefix(v.ContainerPath, "/") {
@@ -234,7 +228,8 @@ func (c *Core) UpdateApp(ctx context.Context, name string, u AppUpdate) (*model.
 	a.EnvInBuild = u.EnvInBuild
 	a.RedirectDomain, a.RedirectCode = u.RedirectDomain, u.RedirectCode
 	a.NginxTemplate, a.ServiceOverride = u.NginxTemplate, u.ServiceOverride
-	if a.Persistent && a.NodeID == "" {
+	// A volume lives on one server, so the app has to stay there.
+	if len(a.Volumes) > 0 && a.NodeID == "" {
 		a.NodeID = c.NodeID
 	}
 
@@ -358,7 +353,8 @@ func (c *Core) ServiceSpec(a *model.App, image, gitHash string) (swarm.ServiceSp
 		}
 		ports = append(ports, pc)
 	}
-	if a.Persistent {
+	// Two copies must not use the same data during an update.
+	if len(a.Volumes) > 0 {
 		order = swarm.UpdateOrderStopFirst
 	}
 	spec := swarm.ServiceSpec{

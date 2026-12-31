@@ -256,14 +256,13 @@ func (s *Server) routes() []route {
 		}},
 		{"POST /api/v1/apps", sessionAuth, func(w http.ResponseWriter, r *http.Request) (any, error) {
 			q, err := decode[struct {
-				Name       string `json:"name"`
-				ProjectID  string `json:"projectId"`
-				Persistent bool   `json:"persistent"`
+				Name      string `json:"name"`
+				ProjectID string `json:"projectId"`
 			}](w, r)
 			if err != nil {
 				return nil, err
 			}
-			if _, err := c.CreateApp(r.Context(), q.Name, q.ProjectID, q.Persistent); err != nil {
+			if _, err := c.CreateApp(r.Context(), q.Name, q.ProjectID); err != nil {
 				return nil, err
 			}
 			return s.appViewByName(q.Name)

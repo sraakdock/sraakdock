@@ -28,11 +28,11 @@ export default function Config({ app, draft }: { app: App; draft: Draft }) {
                         }} />
                     </Field>
                     <Field label={t('Instances')}>
-                        <Input type="number" min={0} max={app.persistent ? 1 : 100} value={v.instanceCount} onChange={(e) => set({ instanceCount: Number(e.target.value) })} />
+                        <Input type="number" min={0} max={v.volumes.length ? 1 : 100} value={v.instanceCount} onChange={(e) => set({ instanceCount: Number(e.target.value) })} />
                     </Field>
                     <Field label={t('Server')}>
                         <Select value={v.nodeId} onChange={(e) => set({ nodeId: e.target.value })}>
-                            {!app.persistent && <option value="">{t('Any server')}</option>}
+                            <option value="">{v.volumes.length ? t('Main server') : t('Any server')}</option>
                             {nodes.data?.map((n) => <option key={n.id} value={n.id}>{n.hostname}</option>)}
                         </Select>
                     </Field>
@@ -59,18 +59,14 @@ export default function Config({ app, draft }: { app: App; draft: Draft }) {
             </Card>
 
             <Card icon="database" title={t('Persistent volumes')}>
-                {!app.persistent ? (
-                    <p className="text-sm opacity-60">{t('Volumes are available for apps created with persistent data.')}</p>
-                ) : (
-                    <Rows items={v.volumes} onChange={(volumes) => set({ volumes })} blank={{ containerPath: '', volumeName: '', hostPath: '' }} add={t('Add volume')}
-                        render={(m, patch) => (
-                            <>
-                                <Input placeholder={t('Path in container')} value={m.containerPath} onChange={(x) => patch({ containerPath: x.target.value })} />
-                                <Input placeholder={t('Volume name')} value={m.volumeName ?? ''} onChange={(x) => patch({ volumeName: x.target.value })} />
-                                <Input placeholder={t('or host path')} value={m.hostPath ?? ''} onChange={(x) => patch({ hostPath: x.target.value })} />
-                            </>
-                        )} />
-                )}
+                <Rows items={v.volumes} onChange={(volumes) => set({ volumes })} blank={{ containerPath: '', volumeName: '', hostPath: '' }} add={t('Add volume')}
+                    render={(m, patch) => (
+                        <>
+                            <Input placeholder={t('Path in container')} value={m.containerPath} onChange={(x) => patch({ containerPath: x.target.value })} />
+                            <Input placeholder={t('Volume name')} value={m.volumeName ?? ''} onChange={(x) => patch({ volumeName: x.target.value })} />
+                            <Input placeholder={t('or host path')} value={m.hostPath ?? ''} onChange={(x) => patch({ hostPath: x.target.value })} />
+                        </>
+                    )} />
             </Card>
 
             <Card icon="plugs" title={t('Port mapping')}>

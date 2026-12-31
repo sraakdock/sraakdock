@@ -128,7 +128,7 @@ func TestPlacementAndUpdateOrder(t *testing.T) {
 	if len(local.TaskTemplate.Placement.Constraints) != 1 || len(pushed.TaskTemplate.Placement.Constraints) != 0 {
 		t.Error("only unpushed images must be pinned to this server")
 	}
-	app.Persistent = true
+	app.Volumes = []model.Volume{{ContainerPath: "/data", VolumeName: "data"}}
 	stateful, _ := c.ServiceSpec(app, "x", "")
 	if stateful.UpdateConfig.Order != swarm.UpdateOrderStopFirst || local.UpdateConfig.Order != swarm.UpdateOrderStartFirst {
 		t.Error("wrong update order")

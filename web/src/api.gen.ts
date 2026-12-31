@@ -745,7 +745,7 @@ export interface paths {
             };
         };
         put?: never;
-        /** Create {name, projectId, persistent} */
+        /** Create {name, projectId} */
         post: {
             parameters: {
                 query?: never;
@@ -1794,7 +1794,6 @@ export interface components {
         };
         App: components["schemas"]["AppConfig"] & {
             name: string;
-            persistent: boolean;
             subdomainSsl: boolean;
             domains: components["schemas"]["Domain"][];
             deployToken: string;

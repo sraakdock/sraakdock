@@ -152,7 +152,7 @@ def remove(*names):
 
 def create(name, **kw):
     remove(name)
-    return api("POST", "/apps", {"name": name, "projectId": "", "persistent": False, **kw})
+    return api("POST", "/apps", {"name": name, "projectId": "", **kw})
 
 
 def url(app, scheme="http"):
@@ -242,7 +242,7 @@ def stage_apps():
         api("DELETE", f"/projects/{p['id']}")
 
     def persistent():
-        create("data", persistent=True)
+        create("data")
         deploy("data", "image", "nginx:1.29-alpine")
         update("data", volumes=[{"containerPath": "/usr/share/nginx/html", "volumeName": "e2e-html"}])
         page(url("data"), "Welcome to nginx")
@@ -263,8 +263,8 @@ def stage_apps():
         page(url("newname"), "renamed")
 
     def validation():
-        api("POST", "/apps", {"name": "Bad_Name", "projectId": "", "persistent": False}, expect=400)
-        api("POST", "/apps", {"name": "web", "projectId": "", "persistent": False}, expect=409)
+        api("POST", "/apps", {"name": "Bad_Name", "projectId": ""}, expect=400)
+        api("POST", "/apps", {"name": "web", "projectId": ""}, expect=409)
         update("web", expect=400, serviceOverride="- not a mapping")
 
     check("deploy an image", image)

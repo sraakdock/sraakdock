@@ -50,7 +50,6 @@ type App struct {
 	Description       string     `json:"description"`
 	Tags              []string   `json:"tags"`
 	InstanceCount     uint64     `json:"instanceCount"`
-	Persistent        bool       `json:"persistent"`
 	NotExposed        bool       `json:"notExposed"`
 	ContainerHTTPPort uint32     `json:"containerHttpPort"`
 	ForceSSL          bool       `json:"forceSsl"`

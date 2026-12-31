@@ -38,7 +38,7 @@ paths:
     put: { summary: "Set the schedule (cron, UTC)", responses: { "200": { description: OK } } }
   /api/v1/apps:
     get: { summary: List apps, responses: { "200": { description: OK, content: { application/json: { schema: { type: array, items: { $ref: "#/components/schemas/App" } } } } } } }
-    post: { summary: "Create {name, projectId, persistent}", responses: { "200": { description: OK } } }
+    post: { summary: "Create {name, projectId}", responses: { "200": { description: OK } } }
   /api/v1/apps/delete: { post: { summary: "Delete {names, deleteVolumes}", responses: { "200": { description: OK } } } }
   /api/v1/apps/{name}:
     get: { summary: One app, responses: { "200": { description: OK } } }
@@ -118,10 +118,9 @@ components:
       allOf:
         - { $ref: "#/components/schemas/AppConfig" }
         - type: object
-          required: [name, persistent, subdomainSsl, domains, deployToken, deployedVersion, createdAt, basicAuth, git, defaultDomain, building]
+          required: [name, subdomainSsl, domains, deployToken, deployedVersion, createdAt, basicAuth, git, defaultDomain, building]
           properties:
             name: { type: string }
-            persistent: { type: boolean }
             subdomainSsl: { type: boolean }
             domains: { type: array, items: { $ref: "#/components/schemas/Domain" } }
             deployToken: { type: string }

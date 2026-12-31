@@ -206,7 +206,7 @@ function AppCard({ app: a, actions }: { app: App; actions: Actions }) {
         <li className={`relative flex flex-col gap-2 rounded-box border bg-base-100 p-3 transition-colors hover:border-primary ${picked ? 'border-primary bg-primary/10' : 'border-base-300'}`}>
             <div className="flex items-start gap-2">
                 <span className="grid size-9 shrink-0 place-items-center rounded-field bg-primary/15 text-primary">
-                    <Icon name={a.persistent ? 'database' : a.notExposed ? 'gear' : 'globe'} className="text-lg" />
+                    <Icon name={a.volumes.length ? 'database' : a.notExposed ? 'gear' : 'globe'} className="text-lg" />
                 </span>
                 <div className="min-w-0 flex-1">
                     {picking ? (
@@ -248,8 +248,7 @@ function CreateApp({ projectId: initial, projects, onClose }: { projectId: strin
     const { t } = useTranslation()
     const [name, setName] = useState('')
     const [projectId, setProjectId] = useState(initial)
-    const [persistent, setPersistent] = useState(false)
-    const create = useAction(() => api('POST', '/apps', { name, projectId, persistent }), onClose)
+    const create = useAction(() => api('POST', '/apps', { name, projectId }), onClose)
     return (
         <Modal icon="plus-circle" title={t('Create app')} onClose={onClose}>
             <form className="space-y-3" onSubmit={(e) => { e.preventDefault(); create.run() }}>
@@ -257,7 +256,6 @@ function CreateApp({ projectId: initial, projects, onClose }: { projectId: strin
                     <Input autoFocus value={name} onChange={(e) => setName(e.target.value)} placeholder="my-app" />
                 </Field>
                 <Field label={t('Project')}><ProjectSelect value={projectId} onChange={setProjectId} projects={projects} /></Field>
-                <Check label={t('Has persistent data')} checked={persistent} onChange={setPersistent} />
                 <Button type="submit" icon="plus" className="w-full" disabled={!name || create.busy}>{t('Create')}</Button>
                 <Status action={create} />
             </form>

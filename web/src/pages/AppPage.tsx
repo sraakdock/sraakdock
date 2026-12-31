@@ -106,7 +106,7 @@ function Danger({ app }: { app: App }) {
             <Card icon="trash" title={t('Delete app')}>
                 <p className="text-sm opacity-60">{t('Type the app name to confirm. This cannot be undone.')}</p>
                 <Input value={confirmName} onChange={(e) => setConfirmName(e.target.value)} placeholder={app.name} />
-                {app.persistent && <Check label={t('Also delete its volumes')} checked={volumes} onChange={setVolumes} />}
+                {app.volumes.length > 0 && <Check label={t('Also delete its volumes')} checked={volumes} onChange={setVolumes} />}
                 <Button kind="danger" icon="trash" disabled={confirmName !== app.name || remove.busy} onClick={() => remove.run()}>{t('Delete')}</Button>
                 <Status action={remove} />
             </Card>
