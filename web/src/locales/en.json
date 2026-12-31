@@ -242,6 +242,7 @@
   "The passwords do not match.": "The passwords do not match.",
   "The server needs Docker installed.": "The server needs Docker installed.",
   "The subdomain changes with the name, and its certificate must be requested again.": "The subdomain changes with the name, and its certificate must be requested again.",
+  "This database server does not exist.": "This database server does not exist.",
   "This key stays with sraakdock. After the server has joined, you can delete the line from authorized_keys.": "This key stays with sraakdock. After the server has joined, you can delete the line from authorized_keys.",
   "This server is not reporting.": "This server is not reporting.",
   "Turn off": "Turn off",

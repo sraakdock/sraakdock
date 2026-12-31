@@ -11,7 +11,7 @@ import Account from './pages/Account'
 import AppPage from './pages/AppPage'
 import Apps from './pages/Apps'
 import Cluster from './pages/Cluster'
-import DatabasesPage from './pages/Databases'
+import DatabasesPage, { DatabaseServerPage } from './pages/Databases'
 import Login from './pages/Login'
 import Setup, { type SetupState } from './pages/Setup'
 import SystemPage from './pages/System'
@@ -87,6 +87,7 @@ function Shell() {
                     <Route path="/" element={<Apps />} />
                     <Route path="/apps/:name" element={<AppPage />} />
                     <Route path="/databases" element={<DatabasesPage />} />
+                    <Route path="/databases/:name" element={<DatabaseServerPage />} />
                     <Route path="/cluster" element={<Cluster />} />
                     <Route path="/system" element={<SystemPage />} />
                     <Route path="/account" element={<Account />} />

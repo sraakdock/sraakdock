@@ -1,19 +1,24 @@
 import { useQuery } from '@tanstack/react-query'
 import { useState, type FormEvent, type ReactNode } from 'react'
 import { useTranslation } from 'react-i18next'
+import { Link, useNavigate, useParams } from 'react-router-dom'
 import { api, type Databases } from '../api'
 import { Alert, Button, Card, CopyButton, Field, Icon, Input, Modal, Pill, Select, Status, useAction } from '../ui'
 
 type Server = Databases['servers'][number]
 
-export default function DatabasesPage() {
-    const { t } = useTranslation()
-    const data = useQuery({
+function useDatabases() {
+    return useQuery({
         queryKey: ['databases'],
         queryFn: () => api<Databases>('GET', '/databases'),
         // A new server takes a while to start.
         refetchInterval: (q) => (q.state.data?.servers.some((s) => !s.ready) ? 3000 : 30000),
     })
+}
+
+export default function DatabasesPage() {
+    const { t } = useTranslation()
+    const data = useDatabases()
     const [creating, setCreating] = useState(false)
     const servers = data.data?.servers ?? []
     return (
@@ -26,9 +31,30 @@ export default function DatabasesPage() {
             {data.data && servers.length === 0 && (
                 <p className="rounded-box border border-dashed border-base-300 p-6 text-center text-sm opacity-60">{t('No database servers yet.')}</p>
             )}
-            {servers.map((s) => <ServerCard key={s.name} server={s} />)}
+            <ul className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
+                {servers.map((s) => (
+                    <li key={s.name}>
+                        <Link to={`/databases/${s.name}`} className="card card-border h-full border-base-300 bg-base-100 hover:border-primary">
+                            <div className="card-body gap-2 p-4">
+                                <h2 className="card-title text-sm"><Icon name="database" className="text-lg text-primary" /><span className="truncate font-mono">{s.name}</span></h2>
+                                <Badges server={s} />
+                                <p className="text-xs opacity-60">{t('Databases')}: {s.databases.length} · {t('Users')}: {s.users.length}</p>
+                            </div>
+                        </Link>
+                    </li>
+                ))}
+            </ul>
             {creating && data.data && <CreateServer versions={data.data.versions} onClose={() => setCreating(false)} />}
         </>
+    )
+}
+
+function Badges({ server }: { server: Server }) {
+    return (
+        <div className="flex flex-wrap items-center gap-2">
+            <span className="badge badge-soft badge-primary badge-sm">PostgreSQL {server.version}</span>
+            <Pill value={server.ready ? 'ready' : 'starting'} />
+        </div>
     )
 }
 
@@ -36,25 +62,42 @@ type Dialog =
     | { kind: 'database' | 'user' | 'delete' }
     | { kind: 'drop' | 'connect'; database: string }
 
-function ServerCard({ server }: { server: Server }) {
+export function DatabaseServerPage() {
     const { t } = useTranslation()
+    const { name } = useParams()
+    const data = useDatabases()
+    const server = data.data?.servers.find((s) => s.name === name)
+    if (data.error && !data.data) return <Alert>{data.error.message}</Alert>
+    if (!data.data) return <span className="loading loading-spinner" />
+    return (
+        <>
+            <Link to="/databases" className="link flex items-center gap-1 text-sm opacity-70"><Icon name="arrow-left" />{t('Databases')}</Link>
+            {server ? <ServerDetails server={server} /> : <Alert>{t('This database server does not exist.')}</Alert>}
+        </>
+    )
+}
+
+function ServerDetails({ server }: { server: Server }) {
+    const { t } = useTranslation()
+    const navigate = useNavigate()
     const [dialog, setDialog] = useState<Dialog | null>(null)
     const close = () => setDialog(null)
     const path = `/databases/${server.name}`
     const dropUser = useAction((user: string) => api('DELETE', `${path}/users/${user}`))
     return (
-        <Card icon="database" title={<span className="font-mono">{server.name}</span>} actions={<>
-            <Button kind="ghost" icon="trash" onClick={() => setDialog({ kind: 'delete' })}>{t('Delete server')}</Button>
-        </>}>
-            <div className="flex flex-wrap items-center gap-2 text-sm">
-                <span className="badge badge-soft badge-primary badge-sm">PostgreSQL {server.version}</span>
-                <Pill value={server.ready ? 'ready' : 'starting'} />
+        <>
+            <div className="flex flex-wrap items-center justify-between gap-2">
+                <h1 className="flex min-w-0 items-center gap-2 text-xl font-bold"><Icon name="database" className="text-primary" /><span className="truncate font-mono">{server.name}</span></h1>
+                <Button kind="ghost" icon="trash" onClick={() => setDialog({ kind: 'delete' })}>{t('Delete server')}</Button>
+            </div>
+            <div className="flex flex-wrap items-center gap-2">
+                <Badges server={server} />
                 <span className="flex items-center gap-1 font-mono text-xs opacity-70">
                     {server.host}:5432<CopyButton value={server.host} label={`${t('Copy')} ${t('Host')}`} />
                 </span>
             </div>
 
-            <Section title={t('Databases')} action={<Button kind="secondary" icon="plus" disabled={!server.ready} onClick={() => setDialog({ kind: 'database' })}>{t('New database')}</Button>}>
+            <Section icon="database" title={t('Databases')} action={<Button kind="secondary" icon="plus" disabled={!server.ready} onClick={() => setDialog({ kind: 'database' })}>{t('New database')}</Button>}>
                 {server.databases.length === 0 ? <p className="text-xs opacity-60">{t('None yet.')}</p> : (
                     <ul className="divide-y divide-base-300">
                         {server.databases.map((d) => (
@@ -71,7 +114,7 @@ function ServerCard({ server }: { server: Server }) {
                 )}
             </Section>
 
-            <Section title={t('Users')} action={<Button kind="secondary" icon="user-plus" disabled={!server.ready} onClick={() => setDialog({ kind: 'user' })}>{t('New user')}</Button>}>
+            <Section icon="users" title={t('Users')} action={<Button kind="secondary" icon="user-plus" disabled={!server.ready} onClick={() => setDialog({ kind: 'user' })}>{t('New user')}</Button>}>
                 {server.users.length === 0 ? <p className="text-xs opacity-60">{t('None yet.')}</p> : (
                     <ul className="flex flex-wrap gap-2">
                         {server.users.map((u) => (
@@ -95,19 +138,14 @@ function ServerCard({ server }: { server: Server }) {
             )}
             {dialog?.kind === 'delete' && (
                 <Confirm title={t('Delete server')} name={server.name} warning={t('All its databases and users are deleted. This cannot be undone.')}
-                    path={path} onClose={close} />
+                    path={path} onClose={close} onDone={() => navigate('/databases')} />
             )}
-        </Card>
+        </>
     )
 }
 
-function Section({ title, action, children }: { title: string; action: ReactNode; children: ReactNode }) {
-    return (
-        <div className="space-y-2 rounded-box border border-base-300 p-3">
-            <div className="flex items-center justify-between gap-2"><h3 className="text-sm font-bold">{title}</h3>{action}</div>
-            {children}
-        </div>
-    )
+function Section({ title, icon, action, children }: { title: string; icon: string; action: ReactNode; children: ReactNode }) {
+    return <Card icon={icon} title={title} actions={action}>{children}</Card>
 }
 
 function submit(run: () => void) {
@@ -207,10 +245,10 @@ function Connect({ path, database, onClose }: { path: string; database: string; 
     )
 }
 
-function Confirm({ title, name, warning, path, onClose }: { title: string; name: string; warning: string; path: string; onClose: () => void }) {
+function Confirm({ title, name, warning, path, onClose, onDone = onClose }: { title: string; name: string; warning: string; path: string; onClose: () => void; onDone?: () => void }) {
     const { t } = useTranslation()
     const [typed, setTyped] = useState('')
-    const remove = useAction(() => api('DELETE', path), onClose)
+    const remove = useAction(() => api('DELETE', path), onDone)
     return (
         <Modal icon="trash" title={title} onClose={onClose}>
             <form className="space-y-3" onSubmit={submit(() => typed === name && remove.run())}>
