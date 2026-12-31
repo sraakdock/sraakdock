@@ -69,18 +69,6 @@ export default function Config({ app, draft }: { app: App; draft: Draft }) {
                     )} />
             </Card>
 
-            <Card icon="plugs" title={t('Port mapping')}>
-                <Rows items={v.ports} onChange={(ports) => set({ ports })} blank={{ containerPort: 0, hostPort: 0, protocol: 'tcp', publishMode: 'ingress' }} add={t('Add port')}
-                    render={(p, patch) => (
-                        <>
-                            <Input type="number" placeholder={t('Server port')} value={p.hostPort || ''} onChange={(x) => patch({ hostPort: Number(x.target.value) })} />
-                            <Input type="number" placeholder={t('Container port')} value={p.containerPort || ''} onChange={(x) => patch({ containerPort: Number(x.target.value) })} />
-                            <Select value={p.protocol} onChange={(x) => patch({ protocol: x.target.value })}><option>tcp</option><option>udp</option></Select>
-                            <Select value={p.publishMode} onChange={(x) => patch({ publishMode: x.target.value })}><option>ingress</option><option>host</option></Select>
-                        </>
-                    )} />
-            </Card>
-
             <Card icon="wrench" title={t('Advanced')}>
                 <Field label={t('Service override (YAML)')} hint={t('Merged into the Docker service spec, for example resource limits or capabilities.')}>
                     <TextArea rows={6} value={v.serviceOverride} onChange={(e) => set({ serviceOverride: e.target.value })}
