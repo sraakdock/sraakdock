@@ -24,6 +24,7 @@
   --color-success: #5fd39a;
   --color-warning: #f2c45a;
   --color-error: #f47272;
+  --color-error-content: #2a0505;
   --radius-selector: 0.25rem;
   --radius-field: 0.375rem;
   --radius-box: 0.5rem;
@@ -49,6 +50,7 @@
   --color-success: #177a4a;
   --color-warning: #8f6400;
   --color-error: #c0342b;
+  --color-error-content: #ffffff;
   --radius-selector: 0.25rem;
   --radius-field: 0.375rem;
   --radius-box: 0.5rem;
@@ -69,6 +71,9 @@ h1, h2, h3, .btn, .tab, .badge, th, .stat-title, .menu { font-family: var(--font
 
 /* Cards stack their content; buttons keep their natural width. */
 .card-body > .btn, .card-body > form > .btn { align-self: flex-start; }
+
+/* Destructive buttons: a brighter red with white text in both themes. */
+.btn-error { --btn-color: #dc2626; --btn-fg: #fff; }
 
 .tabs-border > .tab.tab-active { color: var(--color-primary); }
 
