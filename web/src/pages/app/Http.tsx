@@ -1,7 +1,7 @@
 import { useQuery } from '@tanstack/react-query'
 import { useState } from 'react'
 import { useTranslation } from 'react-i18next'
-import { api, type App } from '../../api'
+import { api, type App, type Node } from '../../api'
 import { Button, Card, Check, Field, Pill, Status, useAction, Input, Select, TextArea, Icon } from '../../ui'
 import type { Draft } from '../AppPage'
 
@@ -40,7 +40,7 @@ export default function Http({ app, draft }: { app: App; draft: Draft }) {
                     <Input value={domain} onChange={(e) => setDomain(e.target.value)} placeholder="www.example.com" />
                     <Button icon="plus" kind="secondary" disabled={!domain || add.busy} onClick={() => add.run()}>{t('Add domain')}</Button>
                 </div>
-                <p className="text-xs opacity-60">{t('Point the domain\'s DNS record to this server first.')}</p>
+                <DnsRecord domain={domain.trim().toLowerCase()} />
                 <Status action={add} />
             </Card>
 
@@ -59,7 +59,7 @@ export default function Http({ app, draft }: { app: App; draft: Draft }) {
                     </Field>
                     <Field label={t('Redirect status')}>
                         <Select value={v.redirectCode} onChange={(e) => set({ redirectCode: Number(e.target.value) })}>
-                            <option value={302}>302</option><option value={301}>301</option>
+                            <option value={302}>{`302 (${t('temporary')})`}</option><option value={301}>{`301 (${t('permanent')})`}</option>
                         </Select>
                     </Field>
                 </div>
@@ -85,5 +85,44 @@ export default function Http({ app, draft }: { app: App; draft: Draft }) {
                     : <p className="text-sm opacity-60">{t('Using the built-in template.')}</p>}
             </Card>
         </>
+    )
+}
+
+/** The record to create before adding a domain. */
+function DnsRecord({ domain }: { domain: string }) {
+    const { t } = useTranslation()
+    const nodes = useQuery({ queryKey: ['nodes'], queryFn: () => api<Node[]>('GET', '/nodes') })
+    // The proxy runs on the server that runs sraakdock.
+    const address = nodes.data?.find((n) => n.current)?.address ?? ''
+    const rows = [
+        { label: t('Type'), value: address.includes(':') ? 'AAAA' : 'A' },
+        { label: t('Name'), value: domain, blank: 'www.example.com' },
+        { label: t('Value'), value: address, blank: '…' },
+    ]
+    return (
+        <div className="space-y-2 rounded-box border border-base-300 p-3">
+            <p className="text-xs opacity-70">{t('Add this DNS record at your domain provider before adding the domain:')}</p>
+            <dl className="space-y-1">
+                {rows.map((r) => (
+                    <div key={r.label} className="flex items-center gap-2">
+                        <dt className="w-12 shrink-0 text-xs opacity-60">{r.label}</dt>
+                        <dd className={`min-w-0 flex-1 font-mono text-sm break-all ${r.value ? '' : 'opacity-40'}`}>{r.value || r.blank}</dd>
+                        <CopyButton value={r.value} label={`${t('Copy')} ${r.label}`} />
+                    </div>
+                ))}
+            </dl>
+            <p className="text-xs opacity-60">{t('Some providers want only the part of the name before your domain, such as www, or @ for the domain itself.')}</p>
+        </div>
+    )
+}
+
+function CopyButton({ value, label }: { value: string; label: string }) {
+    // Remembers what was copied, so the tick goes away when the value changes.
+    const [copied, setCopied] = useState('')
+    return (
+        <button type="button" className="btn btn-ghost btn-sm btn-square" aria-label={label} title={label} disabled={!value}
+            onClick={() => navigator.clipboard.writeText(value).then(() => setCopied(value))}>
+            <Icon name={value && copied === value ? 'check' : 'copy'} className="text-base" />
+        </button>
     )
 }

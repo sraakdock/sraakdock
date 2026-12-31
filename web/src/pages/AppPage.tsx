@@ -42,7 +42,7 @@ function Editor({ app }: { app: App }) {
         setDirty(false)
     })
     const tabs = [
-        ['monitor', t('Logs and status'), 'pulse'], ['deploy', t('Deployment'), 'rocket-launch'], ['config', t('Configuration'), 'sliders-horizontal'], ['http', t('HTTP'), 'globe'],
+        ['monitor', t('Logs and status'), 'pulse'], ['http', t('HTTP'), 'globe'], ['deploy', t('Deployment'), 'rocket-launch'], ['config', t('Configuration'), 'sliders-horizontal'],
         ['danger', t('Danger zone'), 'warning-octagon'],
     ]
 
