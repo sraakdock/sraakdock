@@ -1,0 +1,76 @@
+<img src="web/public/favicon.svg" width="72" alt="sraakdock logo">
+
+# sraakdock
+
+Deploy containers to your own servers. A Docker Swarm platform modelled on
+CapRover, written in Go with a React dashboard.
+
+## Install
+
+You need a Linux server with Docker (with buildx), ports 80, 443 and 996 open,
+and a domain with `A` records for both `example.com` and `*.example.com`
+pointing at **that one server**.
+
+```sh
+git clone https://github.com/sraakdock/sraakdock && cd sraakdock
+docker build -t sraakdock:0.1.0 .
+docker run --rm --network host \
+  -v /var/run/docker.sock:/var/run/docker.sock -v /sraakdock:/sraakdock \
+  sraakdock:0.1.0 install --root-domain example.com --email you@example.com
+```
+
+The installer prints the admin password. The dashboard is at
+`https://dock.example.com` (change it with `--dashboard-domain`). Without
+`--root-domain` it is served unencrypted on port 3000 until you set a domain.
+
+Other flags: `--acme-staging`, `--no-ssl`, `--admin-port`, `--http-port`,
+`--https-port`, `--ip`, `--password-file`.
+
+## Use
+
+- **Deploy:** upload a `.tar.gz`, connect a git repository, name an image, or
+  paste a Dockerfile. A `captain-definition` (`schemaVersion: 2`) is honoured;
+  otherwise the `Dockerfile` is used.
+- **From CI:** enable the app's deploy token, then
+  `curl -H "X-Sraakdock-App-Token: $TOKEN" -F file=@app.tgz https://dock.example.com/api/v1/apps/APP/deploy`
+- **More servers:** on the Cluster page, enable the self-hosted registry (or add
+  an external one), install Docker on the new server, then add it with an SSH
+  key. Open 2377/tcp, 7946/tcp+udp and 4789/udp between the servers.
+- **API:** described in [internal/api/openapi.yaml](internal/api/openapi.yaml).
+
+## Operate
+
+```sh
+docker service logs -f sraakdock                      # logs
+docker service update --image sraakdock:NEW sraakdock # upgrade (--force for the same tag)
+docker exec $(docker ps -qf name=sraakdock.1) sraakdock reset-password
+docker exec $(docker ps -qf name=sraakdock.1) sraakdock reset-otp
+docker service update --env-add SRAAKDOCK_DEMO_ADMIN_IP=1.2.3.4 sraakdock # read-only demo
+```
+
+State lives in `/sraakdock/data`. The encryption key is the Docker secret
+`sraakdock-key`, held by the swarm, so copying the directory alone does not
+recover saved passwords. **There is no backup and restore yet.**
+
+Image names, ports and limits can be overridden in
+`/sraakdock/data/config-override.json` (see `internal/config`).
+
+## Limits
+
+- Apps built on the server stay on it unless a push registry is set.
+- Disk usage and image cleanup cover the main server only.
+- Persistent apps are pinned to one server; their volumes are not copied.
+
+Not yet included: backup and restore, one-click apps, Compose import, language
+presets, NetData, GoAccess, self-update and alerts.
+
+## Develop
+
+```sh
+cd web && npm ci && npm run build && cd .. && go test ./...
+cd web && SRAAKDOCK_URL=https://dock.example.com npm run dev   # dashboard only
+```
+
+After adding text to the dashboard run `npm run locales`. After changing a route
+update `openapi.yaml` (a test checks it). `test/e2e.py` exercises a real
+installation; read its header first, it creates and deletes apps.

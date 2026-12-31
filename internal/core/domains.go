@@ -223,7 +223,7 @@ func (c *Core) RenewCerts(ctx context.Context) error {
 		c.Log.Error("certbot renew", "error", err)
 	}
 	// The self-hosted registry reads its certificate only at start.
-	if c.certExpiresAfterRenewal("registry." + s.RootDomain) {
+	if c.certRecentlyChanged("registry." + s.RootDomain) {
 		if err := c.Docker.Restart(ctx, config.RegistryService); err != nil {
 			return err
 		}
@@ -252,8 +252,8 @@ func (c *Core) expired(domain string) bool {
 	return !t.IsZero() && time.Now().After(t.Add(24*time.Hour))
 }
 
-// certExpiresAfterRenewal reports whether the certificate file changed recently.
-func (c *Core) certExpiresAfterRenewal(domain string) bool {
+// certRecentlyChanged reports whether the certificate was just renewed.
+func (c *Core) certRecentlyChanged(domain string) bool {
 	fi, err := os.Stat(c.Cfg.Data("letsencrypt", "live", domain, "fullchain.pem"))
 	return err == nil && time.Since(fi.ModTime()) < 13*time.Hour
 }

@@ -1,28 +1,44 @@
+// React components over daisyUI classes.
 import { useMutation } from '@tanstack/react-query'
-import type { ButtonHTMLAttributes, ReactNode } from 'react'
+import type { ButtonHTMLAttributes, InputHTMLAttributes, ReactNode, SelectHTMLAttributes, TextareaHTMLAttributes } from 'react'
 import { useTranslation } from 'react-i18next'
 
 const kinds = {
-    primary: 'bg-indigo-600 text-white hover:bg-indigo-500',
-    secondary: 'border border-slate-300 hover:bg-slate-100 dark:border-slate-700 dark:hover:bg-slate-800',
-    danger: 'bg-red-600 text-white hover:bg-red-500',
-    ghost: 'text-slate-500 hover:text-slate-900 dark:hover:text-slate-100',
+    primary: 'btn-primary',
+    secondary: 'btn-outline',
+    danger: 'btn-error',
+    ghost: 'btn-ghost',
 }
 
 export function Button({ kind = 'primary', className = '', ...props }: ButtonHTMLAttributes<HTMLButtonElement> & { kind?: keyof typeof kinds }) {
-    return <button type="button" {...props} className={`cursor-pointer rounded-md px-3 py-1.5 text-sm font-medium whitespace-nowrap disabled:cursor-default disabled:opacity-50 ${kinds[kind]} ${className}`} />
+    return <button type="button" {...props} className={`btn btn-sm ${kinds[kind]} ${className}`} />
+}
+
+export function Input({ className = '', type, ...props }: InputHTMLAttributes<HTMLInputElement>) {
+    const base = type === 'file' ? 'file-input' : 'input'
+    return <input type={type} {...props} className={`${base} ${base}-sm w-full font-mono ${className}`} />
+}
+
+export function Select({ className = '', ...props }: SelectHTMLAttributes<HTMLSelectElement>) {
+    return <select {...props} className={`select select-sm w-full font-mono ${className}`} />
+}
+
+export function TextArea({ className = '', ...props }: TextareaHTMLAttributes<HTMLTextAreaElement>) {
+    return <textarea spellCheck={false} {...props} className={`textarea w-full font-mono text-xs leading-5 ${className}`} />
 }
 
 export function Card({ title, actions, children }: { title?: ReactNode; actions?: ReactNode; children: ReactNode }) {
     return (
-        <section className="rounded-lg border border-slate-200 bg-white p-4 dark:border-slate-800 dark:bg-slate-900">
-            {(title || actions) && (
-                <div className="mb-3 flex items-center justify-between gap-2">
-                    <h2 className="font-semibold">{title}</h2>
-                    <div className="flex gap-2">{actions}</div>
-                </div>
-            )}
-            <div className="space-y-3">{children}</div>
+        <section className="card card-border border-base-300 bg-base-100">
+            <div className="card-body gap-3 p-4">
+                {(title || actions) && (
+                    <div className="flex flex-wrap items-center justify-between gap-2">
+                        <h2 className="card-title text-sm"><span className="text-primary">#</span>{title}</h2>
+                        <div className="flex gap-2">{actions}</div>
+                    </div>
+                )}
+                {children}
+            </div>
         </section>
     )
 }
@@ -30,41 +46,55 @@ export function Card({ title, actions, children }: { title?: ReactNode; actions?
 export function Field({ label, hint, children }: { label: ReactNode; hint?: ReactNode; children: ReactNode }) {
     return (
         <label className="block space-y-1">
-            <span className="text-sm font-medium">{label}</span>
+            <span className="text-xs font-medium opacity-80">{label}</span>
             {children}
-            {hint && <span className="block text-xs text-slate-500">{hint}</span>}
+            {hint && <span className="block text-xs opacity-60">{hint}</span>}
         </label>
     )
 }
 
 export function Check({ label, checked, onChange, disabled }: { label: ReactNode; checked: boolean; onChange: (v: boolean) => void; disabled?: boolean }) {
     return (
-        <label className="flex items-center gap-2 text-sm">
-            <input type="checkbox" checked={checked} disabled={disabled} onChange={(e) => onChange(e.target.checked)} />
+        <label className="flex cursor-pointer items-center gap-2 text-sm">
+            <input type="checkbox" className="toggle toggle-sm toggle-primary" checked={checked} disabled={disabled} onChange={(e) => onChange(e.target.checked)} />
             {label}
         </label>
     )
 }
 
 export function Alert({ kind = 'error', children }: { kind?: 'error' | 'warning' | 'success'; children: ReactNode }) {
-    const colors = {
-        error: 'border-red-300 bg-red-50 text-red-800 dark:border-red-900 dark:bg-red-950 dark:text-red-200',
-        warning: 'border-amber-300 bg-amber-50 text-amber-800 dark:border-amber-900 dark:bg-amber-950 dark:text-amber-200',
-        success: 'border-emerald-300 bg-emerald-50 text-emerald-800 dark:border-emerald-900 dark:bg-emerald-950 dark:text-emerald-200',
-    }
-    return <div role="alert" className={`rounded-md border px-3 py-2 text-sm ${colors[kind]}`}>{children}</div>
+    const colors = { error: 'alert-error', warning: 'alert-warning', success: 'alert-success' }
+    return <div role="alert" className={`alert alert-soft ${colors[kind]} py-2 text-sm`}>{children}</div>
 }
 
 const tones: Record<string, string> = {
-    success: 'bg-emerald-100 text-emerald-800 dark:bg-emerald-950 dark:text-emerald-300',
-    running: 'bg-emerald-100 text-emerald-800 dark:bg-emerald-950 dark:text-emerald-300',
-    ready: 'bg-emerald-100 text-emerald-800 dark:bg-emerald-950 dark:text-emerald-300',
-    failed: 'bg-red-100 text-red-800 dark:bg-red-950 dark:text-red-300',
-    building: 'bg-amber-100 text-amber-800 dark:bg-amber-950 dark:text-amber-300',
+    success: 'badge-success',
+    running: 'badge-success',
+    ready: 'badge-success',
+    deployed: 'badge-primary',
+    failed: 'badge-error',
+    rejected: 'badge-error',
+    building: 'badge-warning',
+    queued: 'badge-warning',
 }
 
 export function Pill({ value }: { value: string }) {
-    return <span className={`rounded-full px-2 py-0.5 text-xs ${tones[value] ?? 'bg-slate-100 text-slate-600 dark:bg-slate-800 dark:text-slate-300'}`}>{value}</span>
+    return <span className={`badge badge-soft badge-sm ${tones[value] ?? ''}`}>{value}</span>
+}
+
+/** Terminal style window for logs and commands. */
+export function Terminal({ title, children }: { title: string; children: ReactNode }) {
+    return (
+        <div className="overflow-hidden rounded-box border border-base-300 bg-neutral text-neutral-content">
+            <div className="flex items-center gap-1.5 border-b border-white/10 px-3 py-1.5">
+                <span className="size-2.5 rounded-full bg-[#f47272]" />
+                <span className="size-2.5 rounded-full bg-[#f2c45a]" />
+                <span className="size-2.5 rounded-full bg-[#5fd39a]" />
+                <span className="ml-2 font-mono text-xs opacity-60">{title}</span>
+            </div>
+            <pre className="max-h-96 overflow-auto p-3 text-xs leading-5 break-all whitespace-pre-wrap">{children}</pre>
+        </div>
+    )
 }
 
 /** Runs one change and keeps its progress and error. */
@@ -75,7 +105,7 @@ export function useAction<A = void>(fn: (arg: A) => Promise<unknown>, onDone?: (
 
 export function Status({ action, done }: { action: { busy: boolean; ok: boolean; error?: string }; done?: string }) {
     const { t } = useTranslation()
-    if (action.busy) return <p className="text-sm text-slate-500">{t('Working...')}</p>
+    if (action.busy) return <p className="flex items-center gap-2 text-sm opacity-70"><span className="loading loading-spinner loading-xs" />{t('Working...')}</p>
     if (action.error) return <Alert>{action.error}</Alert>
     if (action.ok && done) return <Alert kind="success">{done}</Alert>
     return null
@@ -98,7 +128,7 @@ export function Rows<T>({ items, onChange, blank, render, add }: {
                     <Button kind="ghost" onClick={() => onChange(items.filter((_, j) => j !== i))}>{t('Remove')}</Button>
                 </div>
             ))}
-            <Button kind="secondary" onClick={() => onChange([...items, { ...blank }])}>{add}</Button>
+            <Button kind="secondary" onClick={() => onChange([...items, { ...blank }])}>+ {add}</Button>
         </div>
     )
 }

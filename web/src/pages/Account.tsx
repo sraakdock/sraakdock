@@ -3,7 +3,7 @@ import QRCode from 'qrcode'
 import { useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import { api, setToken, type System } from '../api'
-import { Button, Card, Field, Status, useAction } from '../ui'
+import { Button, Card, Field, Status, useAction, Input } from '../ui'
 
 export default function Account() {
     return (
@@ -26,9 +26,9 @@ function Password() {
     })
     return (
         <Card title={t('Change password')}>
-            <Field label={t('Current password')}><input type="password" value={oldPassword} onChange={(e) => setOld(e.target.value)} /></Field>
+            <Field label={t('Current password')}><Input type="password" value={oldPassword} onChange={(e) => setOld(e.target.value)} /></Field>
             <Field label={t('New password')} hint={t('At least 8 characters. Other sessions are logged out.')}>
-                <input type="password" autoComplete="new-password" value={newPassword} onChange={(e) => setNew(e.target.value)} />
+                <Input type="password" autoComplete="new-password" value={newPassword} onChange={(e) => setNew(e.target.value)} />
             </Field>
             <Button disabled={!oldPassword || newPassword.length < 8 || save.busy} onClick={() => save.run()}>{t('Change password')}</Button>
             <Status action={save} done={t('Password changed.')} />
@@ -64,7 +64,7 @@ function TwoFactor() {
             )}
             {(on || setup) && (
                 <div className="flex gap-2">
-                    <input className="max-w-40" inputMode="numeric" placeholder={t('One-time code')} value={code} onChange={(e) => setCode(e.target.value)} />
+                    <Input className="max-w-40" inputMode="numeric" placeholder={t('One-time code')} value={code} onChange={(e) => setCode(e.target.value)} />
                     <Button kind={on ? 'danger' : 'primary'} disabled={code.length < 6} onClick={() => confirmCode.run(on ? 'disable' : 'enable')}>
                         {on ? t('Turn off') : t('Turn on')}
                     </Button>

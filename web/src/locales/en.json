@@ -79,7 +79,6 @@
   "Internal only (not reachable over HTTP)": "Internal only (not reachable over HTTP)",
   "Keep them on this server": "Keep them on this server",
   "Lets CI deploy this app without the admin password.": "Lets CI deploy this app without the admin password.",
-  "Light": "Light",
   "Log": "Log",
   "Log in": "Log in",
   "Log out": "Log out",
@@ -178,14 +177,18 @@
   "When": "When",
   "Working...": "Working...",
   "You have unsaved changes.": "You have unsaved changes.",
+  "apps": "apps",
+  "building": "building",
   "captain-definition path": "captain-definition path",
-  "deployed": "deployed",
+  "instances": "instances",
   "or host path": "or host path",
   "running": "running",
   "saved": "saved",
   "self-hosted": "self-hosted",
+  "ship containers to your own servers": "ship containers to your own servers",
   "test certificates": "test certificates",
   "this server": "this server",
   "unchanged": "unchanged",
-  "value": "value"
+  "value": "value",
+  "with HTTPS": "with HTTPS"
 }

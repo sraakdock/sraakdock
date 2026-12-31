@@ -1,9 +1,9 @@
 import { useQuery } from '@tanstack/react-query'
 import { useState } from 'react'
 import { useTranslation } from 'react-i18next'
-import { useNavigate, useParams } from 'react-router-dom'
+import { Link, useNavigate, useParams } from 'react-router-dom'
 import { api, type App, type AppUpdate } from '../api'
-import { Alert, Button, Card, Check, Status, useAction } from '../ui'
+import { Alert, Button, Card, Check, Status, useAction, Input } from '../ui'
 import Config from './app/Config'
 import Deploy from './app/Deploy'
 import Http from './app/Http'
@@ -47,16 +47,16 @@ function Editor({ app }: { app: App }) {
     return (
         <>
             <div className="flex items-baseline justify-between">
-                <h1 className="text-xl font-semibold">{app.name}</h1>
+                <h1 className="text-xl font-semibold"><Link to="/" className="opacity-50">~/apps/</Link>{app.name}</h1>
                 {app.defaultDomain && !app.notExposed && (
-                    <a className="text-sm text-indigo-600 dark:text-indigo-400" target="_blank" rel="noreferrer"
+                    <a className="text-sm link link-primary font-mono" target="_blank" rel="noreferrer"
                         href={`${app.subdomainSsl ? 'https' : 'http'}://${app.defaultDomain}`}>{app.defaultDomain}</a>
                 )}
             </div>
-            <div className="flex flex-wrap gap-1 border-b border-slate-200 dark:border-slate-800">
+            <div role="tablist" className="tabs tabs-border overflow-x-auto">
                 {tabs.map(([id, label]) => (
-                    <button key={id} type="button" onClick={() => setTab(id)}
-                        className={`cursor-pointer border-b-2 px-3 py-2 text-sm ${tab === id ? 'border-indigo-500 font-medium' : 'border-transparent text-slate-500'}`}>
+                    <button key={id} type="button" role="tab" aria-selected={tab === id} onClick={() => setTab(id)}
+                        className={`tab whitespace-nowrap ${tab === id ? 'tab-active' : ''}`}>
                         {label}
                     </button>
                 ))}
@@ -67,7 +67,7 @@ function Editor({ app }: { app: App }) {
             {tab === 'monitor' && <Monitor app={app} />}
             {tab === 'danger' && <Danger app={app} />}
             {(dirty || save.error) && (
-                <div className="sticky bottom-3 space-y-2 rounded-lg border border-indigo-300 bg-white p-3 shadow-lg dark:border-indigo-800 dark:bg-slate-900">
+                <div className="sticky bottom-3 z-10 space-y-2 rounded-box border border-primary bg-base-100 p-3 shadow-xl">
                     <div className="flex items-center justify-between gap-2">
                         <span className="text-sm">{t('You have unsaved changes.')}</span>
                         <span className="flex gap-2">
@@ -93,16 +93,16 @@ function Danger({ app }: { app: App }) {
     return (
         <>
             <Card title={t('Rename app')}>
-                <p className="text-sm text-slate-500">{t('The subdomain changes with the name, and its certificate must be requested again.')}</p>
+                <p className="text-sm opacity-60">{t('The subdomain changes with the name, and its certificate must be requested again.')}</p>
                 <div className="flex gap-2">
-                    <input value={newName} onChange={(e) => setNewName(e.target.value)} placeholder={t('New name')} />
+                    <Input value={newName} onChange={(e) => setNewName(e.target.value)} placeholder={t('New name')} />
                     <Button kind="secondary" disabled={!newName || rename.busy} onClick={() => rename.run()}>{t('Rename')}</Button>
                 </div>
                 <Status action={rename} />
             </Card>
             <Card title={t('Delete app')}>
-                <p className="text-sm text-slate-500">{t('Type the app name to confirm. This cannot be undone.')}</p>
-                <input value={confirmName} onChange={(e) => setConfirmName(e.target.value)} placeholder={app.name} />
+                <p className="text-sm opacity-60">{t('Type the app name to confirm. This cannot be undone.')}</p>
+                <Input value={confirmName} onChange={(e) => setConfirmName(e.target.value)} placeholder={app.name} />
                 {app.persistent && <Check label={t('Also delete its volumes')} checked={volumes} onChange={setVolumes} />}
                 <Button kind="danger" disabled={confirmName !== app.name || remove.busy} onClick={() => remove.run()}>{t('Delete')}</Button>
                 <Status action={remove} />

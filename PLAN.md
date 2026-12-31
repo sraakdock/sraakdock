@@ -36,7 +36,7 @@ browser / CI / git webhook
 | Config generation | `text/template`, user-editable, validated with `nginx -t` before reload |
 | Sessions | server-side, revocable tokens; TOTP second factor |
 | Secrets at rest | AES-GCM, key held in a Docker secret |
-| Dashboard | React, TypeScript, Vite, Tailwind with shadcn/ui, TanStack Query, react-i18next; embedded with `go:embed` |
+| Dashboard | React, TypeScript, Vite, Tailwind with daisyUI, TanStack Query, react-i18next; embedded with `go:embed` |
 
 Where it deliberately differs from CapRover:
 

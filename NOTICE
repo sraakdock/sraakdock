@@ -1,0 +1,5 @@
+sraakdock
+
+Its behaviour, nginx configuration and certificate handling are modelled on
+CapRover (https://github.com/caprover/caprover), Copyright BigZee Ventures LLC,
+licensed under the Apache License, Version 2.0.

@@ -2,7 +2,7 @@ import { useQuery } from '@tanstack/react-query'
 import { useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import { api, type App, type Runtime } from '../../api'
-import { Alert, Card, Pill } from '../../ui'
+import { Alert, Card, Pill, Input, Terminal } from '../../ui'
 
 export default function Monitor({ app }: { app: App }) {
     const { t } = useTranslation()
@@ -14,7 +14,7 @@ export default function Monitor({ app }: { app: App }) {
         <>
             <Card title={t('Instances')}>
                 {runtime.data && <p className="text-sm">{runtime.data.running} / {runtime.data.desired} {t('running')}</p>}
-                <table>
+                <div className="overflow-x-auto"><table className="table table-sm">
                     <thead><tr><th>{t('State')}</th><th>{t('Message')}</th><th>{t('When')}</th></tr></thead>
                     <tbody>
                         {runtime.data?.tasks.map((task) => (
@@ -25,11 +25,11 @@ export default function Monitor({ app }: { app: App }) {
                             </tr>
                         ))}
                     </tbody>
-                </table>
+                </table></div>
             </Card>
-            <Card title={t('App logs')} actions={<input placeholder={t('Search')} value={search} onChange={(e) => setSearch(e.target.value)} />}>
+            <Card title={t('App logs')} actions={<Input placeholder={t('Search')} value={search} onChange={(e) => setSearch(e.target.value)} />}>
                 {logs.error && <Alert>{logs.error.message}</Alert>}
-                <pre>{lines.join('\n') || t('No output.')}</pre>
+                <Terminal title={`logs ${app.name}`}>{lines.join('\n') || t('No output.')}</Terminal>
             </Card>
         </>
     )

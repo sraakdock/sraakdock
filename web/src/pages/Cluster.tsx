@@ -2,7 +2,7 @@ import { useQuery } from '@tanstack/react-query'
 import { useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import { api, type Node, type Registry, type System } from '../api'
-import { Button, Card, Field, Pill, Status, bytes, useAction } from '../ui'
+import { Button, Card, Field, Pill, Status, bytes, useAction, Input, Select, TextArea } from '../ui'
 
 export default function Cluster() {
     return (
@@ -23,7 +23,7 @@ function Nodes() {
     return (
         <>
             <Card title={t('Servers')}>
-                <table>
+                <div className="overflow-x-auto"><table className="table table-sm">
                     <thead><tr><th>{t('Name')}</th><th>{t('Role')}</th><th>{t('Address')}</th><th>{t('Resources')}</th><th>{t('State')}</th><th></th></tr></thead>
                     <tbody>
                         {nodes.data?.map((n) => (
@@ -41,20 +41,20 @@ function Nodes() {
                             </tr>
                         ))}
                     </tbody>
-                </table>
+                </table></div>
                 <Status action={remove} />
             </Card>
             <Card title={t('Add a server')}>
-                <p className="text-sm text-slate-500">{t('The server needs Docker installed, and a push registry must be set. The SSH key is used once and not stored.')}</p>
+                <p className="text-sm opacity-60">{t('The server needs Docker installed, and a push registry must be set. The SSH key is used once and not stored.')}</p>
                 <div className="grid gap-3 sm:grid-cols-4">
-                    <Field label={t('IP address')}><input value={form.host} onChange={(e) => setForm({ ...form, host: e.target.value })} /></Field>
-                    <Field label={t('SSH port')}><input type="number" value={form.port} onChange={(e) => setForm({ ...form, port: Number(e.target.value) })} /></Field>
-                    <Field label={t('SSH user')}><input value={form.user} onChange={(e) => setForm({ ...form, user: e.target.value })} /></Field>
+                    <Field label={t('IP address')}><Input value={form.host} onChange={(e) => setForm({ ...form, host: e.target.value })} /></Field>
+                    <Field label={t('SSH port')}><Input type="number" value={form.port} onChange={(e) => setForm({ ...form, port: Number(e.target.value) })} /></Field>
+                    <Field label={t('SSH user')}><Input value={form.user} onChange={(e) => setForm({ ...form, user: e.target.value })} /></Field>
                     <Field label={t('Role')}>
-                        <select value={form.role} onChange={(e) => setForm({ ...form, role: e.target.value })}><option>worker</option><option>manager</option></select>
+                        <Select value={form.role} onChange={(e) => setForm({ ...form, role: e.target.value })}><option>worker</option><option>manager</option></Select>
                     </Field>
                 </div>
-                <Field label={t('SSH private key')}><textarea rows={4} value={form.privateKey} onChange={(e) => setForm({ ...form, privateKey: e.target.value })} /></Field>
+                <Field label={t('SSH private key')}><TextArea rows={4} value={form.privateKey} onChange={(e) => setForm({ ...form, privateKey: e.target.value })} /></Field>
                 <Button disabled={!form.host || !form.privateKey || add.busy} onClick={() => add.run()}>{t('Add server')}</Button>
                 <Status action={add} done={t('Server added.')} />
             </Card>
@@ -78,13 +78,13 @@ function Registries() {
             <Button kind="secondary" disabled={enable.busy} onClick={() => enable.run()}>{t('Enable self-hosted registry')}</Button>}>
             <Status action={enable} />
             <Field label={t('Push built images to')}>
-                <select value={current} onChange={(e) => choose.run(e.target.value)}>
+                <Select value={current} onChange={(e) => choose.run(e.target.value)}>
                     <option value="">{t('Keep them on this server')}</option>
                     {registries.data?.map((r) => <option key={r.id} value={r.id}>{r.domain}</option>)}
-                </select>
+                </Select>
             </Field>
             <Status action={choose} />
-            <table>
+            <div className="overflow-x-auto"><table className="table table-sm">
                 <tbody>
                     {registries.data?.map((r) => (
                         <tr key={r.id}>
@@ -95,13 +95,13 @@ function Registries() {
                         </tr>
                     ))}
                 </tbody>
-            </table>
+            </table></div>
             <Status action={remove} />
             <div className="grid gap-2 sm:grid-cols-4">
-                <input placeholder={t('Host, e.g. ghcr.io')} value={form.domain} onChange={(e) => setForm({ ...form, domain: e.target.value })} />
-                <input placeholder={t('User name')} value={form.user} onChange={(e) => setForm({ ...form, user: e.target.value })} />
-                <input type="password" autoComplete="new-password" placeholder={t('Password')} value={form.password} onChange={(e) => setForm({ ...form, password: e.target.value })} />
-                <input placeholder={t('Image prefix (optional)')} value={form.prefix} onChange={(e) => setForm({ ...form, prefix: e.target.value })} />
+                <Input placeholder={t('Host, e.g. ghcr.io')} value={form.domain} onChange={(e) => setForm({ ...form, domain: e.target.value })} />
+                <Input placeholder={t('User name')} value={form.user} onChange={(e) => setForm({ ...form, user: e.target.value })} />
+                <Input type="password" autoComplete="new-password" placeholder={t('Password')} value={form.password} onChange={(e) => setForm({ ...form, password: e.target.value })} />
+                <Input placeholder={t('Image prefix (optional)')} value={form.prefix} onChange={(e) => setForm({ ...form, prefix: e.target.value })} />
             </div>
             <Button kind="secondary" disabled={!form.domain || !form.user || !form.password || add.busy} onClick={() => add.run()}>{t('Add registry')}</Button>
             <Status action={add} />

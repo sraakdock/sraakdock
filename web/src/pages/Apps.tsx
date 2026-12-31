@@ -3,7 +3,7 @@ import { useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import { Link } from 'react-router-dom'
 import { api, type App, type Project } from '../api'
-import { Alert, Button, Card, Check, Field, Pill, Status, useAction } from '../ui'
+import { Alert, Button, Card, Check, Field, Pill, Status, useAction, Input, Select } from '../ui'
 
 /** Projects in tree order with their full path as the label. */
 export function projectPaths(projects: Project[], parent = '', prefix = ''): { id: string; label: string }[] {
@@ -34,20 +34,36 @@ export default function Apps() {
         .map((g) => ({ ...g, apps: (apps.data ?? []).filter((a) => a.projectId === g.id && match(a)) }))
         .filter((g) => g.apps.length > 0)
 
+    const all = apps.data ?? []
+    const stats = [
+        [t('apps'), all.length],
+        [t('instances'), all.reduce((n, a) => n + a.instanceCount, 0)],
+        [t('building'), all.filter((a) => a.building).length],
+        [t('with HTTPS'), all.filter((a) => a.subdomainSsl || a.domains.some((d) => d.ssl)).length],
+    ] as const
+
     return (
         <>
+            <div className="stats w-full grid-flow-row grid-cols-2 border border-base-300 bg-base-100 sm:grid-flow-col sm:grid-cols-none">
+                {stats.map(([label, value]) => (
+                    <div key={label} className="stat px-4 py-2">
+                        <div className="stat-title text-xs">{label}</div>
+                        <div className="stat-value font-mono text-2xl">{value}</div>
+                    </div>
+                ))}
+            </div>
             <Card title={t('Create app')}>
                 <form className="flex flex-wrap items-end gap-3" onSubmit={(e) => { e.preventDefault(); create.run() }}>
                     <div className="min-w-48 flex-1">
                         <Field label={t('Name')}>
-                            <input value={name} onChange={(e) => setName(e.target.value)} placeholder="my-app" />
+                            <Input value={name} onChange={(e) => setName(e.target.value)} placeholder="my-app" />
                         </Field>
                     </div>
                     <Field label={t('Project')}>
-                        <select value={projectId} onChange={(e) => setProjectId(e.target.value)}>
+                        <Select value={projectId} onChange={(e) => setProjectId(e.target.value)}>
                             <option value="">{t('No project')}</option>
                             {paths.map((p) => <option key={p.id} value={p.id}>{p.label}</option>)}
-                        </select>
+                        </Select>
                     </Field>
                     <Check label={t('Has persistent data')} checked={persistent} onChange={setPersistent} />
                     <Button type="submit" disabled={!name || create.busy}>{t('Create')}</Button>
@@ -55,37 +71,37 @@ export default function Apps() {
                 <Status action={create} />
             </Card>
 
-            <Card title={t('Apps')} actions={<input placeholder={t('Search')} value={filter} onChange={(e) => setFilter(e.target.value)} />}>
+            <Card title={t('Apps')} actions={<Input placeholder={t('Search')} value={filter} onChange={(e) => setFilter(e.target.value)} />}>
                 {apps.error && <Alert>{apps.error.message}</Alert>}
-                {apps.data?.length === 0 && <p className="text-sm text-slate-500">{t('No apps yet.')}</p>}
+                {apps.data?.length === 0 && <p className="text-sm opacity-60">{t('No apps yet.')}</p>}
                 {groups.map((g) => (
                     <div key={g.id}>
-                        <h3 className="mt-2 text-sm font-medium text-slate-500">{g.label}</h3>
-                        <table>
+                        <h3 className="mt-2 text-sm font-medium opacity-60">{g.label}</h3>
+                        <div className="overflow-x-auto"><table className="table table-sm">
                             <tbody>
                                 {g.apps.map((a) => (
                                     <tr key={a.name}>
                                         <td className="w-8">
-                                            <input type="checkbox" aria-label={a.name} checked={selected.includes(a.name)}
+                                            <input type="checkbox" className="checkbox checkbox-xs" aria-label={a.name} checked={selected.includes(a.name)}
                                                 onChange={(e) => setSelected(e.target.checked ? [...selected, a.name] : selected.filter((x) => x !== a.name))} />
                                         </td>
                                         <td>
-                                            <Link className="font-medium text-indigo-600 dark:text-indigo-400" to={`/apps/${a.name}`}>{a.name}</Link>{' '}
+                                            <Link className="font-medium link link-primary font-mono" to={`/apps/${a.name}`}>{a.name}</Link>{' '}
                                             {a.tags.map((tag) => <Pill key={tag} value={tag} />)}
-                                            <div className="text-xs text-slate-500">{a.description}</div>
+                                            <div className="text-xs opacity-60">{a.description}</div>
                                         </td>
                                         <td>{a.building ? <Pill value="building" /> : a.deployedVersion ? `v${a.deployedVersion}` : t('Not deployed')}</td>
                                         <td>×{a.instanceCount}</td>
                                         <td className="text-right">
                                             {!a.notExposed && a.defaultDomain && (
-                                                <a className="text-sm text-slate-500" target="_blank" rel="noreferrer"
+                                                <a className="text-sm opacity-60" target="_blank" rel="noreferrer"
                                                     href={`${a.subdomainSsl ? 'https' : 'http'}://${a.defaultDomain}`}>{t('Open')}</a>
                                             )}
                                         </td>
                                     </tr>
                                 ))}
                             </tbody>
-                        </table>
+                        </table></div>
                     </div>
                 ))}
                 {selected.length > 0 && (
@@ -127,11 +143,11 @@ function Projects({ projects }: { projects: Project[] }) {
                 )
             })}
             <form className="flex flex-wrap gap-2" onSubmit={(e) => { e.preventDefault(); create.run() }}>
-                <input className="max-w-56" placeholder={t('New project name')} value={name} onChange={(e) => setName(e.target.value)} />
-                <select className="max-w-56" value={parentId} onChange={(e) => setParentId(e.target.value)}>
+                <Input className="max-w-56" placeholder={t('New project name')} value={name} onChange={(e) => setName(e.target.value)} />
+                <Select className="max-w-56" value={parentId} onChange={(e) => setParentId(e.target.value)}>
                     <option value="">{t('Top level')}</option>
                     {paths.map((p) => <option key={p.id} value={p.id}>{p.label}</option>)}
-                </select>
+                </Select>
                 <Button type="submit" kind="secondary" disabled={!name}>{t('Add project')}</Button>
             </form>
             <Status action={create} />

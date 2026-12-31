@@ -14,8 +14,9 @@ import Login from './pages/Login'
 import SystemPage from './pages/System'
 import { Alert, Button } from './ui'
 
-const theme = localStorage.getItem('sraakdock-theme') ?? (matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light')
-document.documentElement.classList.toggle('dark', theme === 'dark')
+// Dark unless the visitor or their system says otherwise.
+const theme = localStorage.getItem('sraakdock-theme') ?? (matchMedia('(prefers-color-scheme: light)').matches ? 'light' : 'dark')
+document.documentElement.dataset.theme = `sraak-${theme}`
 
 // Every successful change refreshes what is on screen.
 const client: QueryClient = new QueryClient({
@@ -34,7 +35,7 @@ function Shell() {
     const system = useQuery({ queryKey: ['system'], queryFn: () => api<System>('GET', '/system') })
     const disk = useQuery({ queryKey: ['disk'], queryFn: () => api<Disk>('GET', '/system/disk'), refetchInterval: 60000 })
     useEffect(() => {
-        document.documentElement.classList.toggle('dark', dark)
+        document.documentElement.dataset.theme = dark ? 'sraak-dark' : 'sraak-light'
         localStorage.setItem('sraakdock-theme', dark ? 'dark' : 'light')
     }, [dark])
 
@@ -46,18 +47,25 @@ function Shell() {
     ]
     return (
         <>
-            <header className="border-b border-slate-200 bg-white dark:border-slate-800 dark:bg-slate-900">
-                <div className="mx-auto flex max-w-5xl flex-wrap items-center gap-4 px-4 py-3">
-                    <Link to="/" className="text-lg font-semibold text-indigo-600 dark:text-indigo-400">sraakdock</Link>
-                    <nav className="flex flex-1 gap-1">
-                        {nav.map(([to, label]) => (
-                            <NavLink key={to} to={to} end={to === '/'} className={({ isActive }) =>
-                                `rounded-md px-3 py-1 text-sm ${isActive ? 'bg-slate-100 font-medium dark:bg-slate-800' : 'text-slate-500'}`}>
-                                {label}
-                            </NavLink>
-                        ))}
+            <header className="navbar sticky top-0 z-20 min-h-14 border-b border-base-300 bg-base-100/90 backdrop-blur">
+                <div className="mx-auto flex w-full max-w-5xl flex-wrap items-center gap-3 px-2">
+                    <Link to="/" className="flex items-center gap-2 font-mono text-lg font-bold">
+                        <img src="/favicon.svg" alt="" className="size-8" />
+                        <span>sraak<span className="text-primary">dock</span></span>
+                    </Link>
+                    <nav className="order-last w-full overflow-x-auto sm:order-none sm:w-auto sm:flex-1">
+                        <ul className="menu menu-horizontal menu-sm flex-nowrap gap-1 p-0">
+                            {nav.map(([to, label]) => (
+                                <li key={to}>
+                                    <NavLink to={to} end={to === '/'} className={({ isActive }) => (isActive ? 'menu-active' : '')}>{label}</NavLink>
+                                </li>
+                            ))}
+                        </ul>
                     </nav>
-                    <Button kind="ghost" onClick={() => setDark(!dark)}>{dark ? t('Light') : t('Dark')}</Button>
+                    <label className="ml-auto flex cursor-pointer items-center gap-2 font-mono text-xs">
+                        {t('Dark')}
+                        <input type="checkbox" className="toggle toggle-xs toggle-primary" checked={dark} onChange={(e) => setDark(e.target.checked)} />
+                    </label>
                     <Button kind="ghost" onClick={() => api('POST', '/auth/logout').finally(() => setToken(''))}>{t('Log out')}</Button>
                 </div>
             </header>

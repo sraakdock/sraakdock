@@ -1,1 +1,13 @@
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 32 32"><rect width="32" height="32" rx="7" fill="#4f46e5"/><path d="M7 20h18l-3 5H10zM9 13h5v5H9zm6 0h5v5h-5zm0-6h5v5h-5z" fill="#fff"/></svg>
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 200 200">
+  <title>sraakdock</title>
+  <rect width="200" height="200" rx="44" fill="#04151F"/>
+  <!-- the Sraak mark, raised to make room for the dock -->
+  <g transform="translate(100 82) scale(.84) translate(-100 -100)" stroke="#F7F5F0" stroke-linecap="round" stroke-linejoin="round">
+    <path d="M58 62 28 100l30 38M142 62l30 38-30 38" fill="none" stroke-width="12"/>
+    <path d="M124 42 70 110l28-4-22 52 56-72-29 5Z" fill="#F7F5F0" stroke-width="4"/>
+  </g>
+  <!-- dock: deck, pilings and water -->
+  <rect x="30" y="143" width="140" height="13" rx="4" fill="#A78BFA"/>
+  <path d="M52 156v17M100 156v17M148 156v17" stroke="#A78BFA" stroke-width="10" stroke-linecap="round"/>
+  <path d="M28 179q12-8 24 0t24 0 24 0 24 0 24 0 24 0" fill="none" stroke="#F7F5F0" stroke-opacity=".55" stroke-width="5" stroke-linecap="round"/>
+</svg>
