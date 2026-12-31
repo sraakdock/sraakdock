@@ -70,6 +70,15 @@ choose. In an app's Deployment tab, pick a repository and branch; every push to
 that branch builds and deploys it. Changing the dashboard domain breaks the
 connection: disconnect, delete the app on GitHub and connect again.
 
+## Wildcard domains
+
+Add `*.example.com` to an app once an `A` record for `*.example.com` points to
+the server. No wildcard certificate is requested: each hostname gets its own on
+its first visit, then appears in the app's domain list. To stay within Let's
+Encrypt's limits, a wildcard adds at most 40 names a week, and at most 10
+certificates are requested per hour across all wildcards. Anyone can visit any
+name under the wildcard, so your app should reject names it doesn't know.
+
 ## Limits
 
 - Apps built on the server stay on it unless a push registry is set.

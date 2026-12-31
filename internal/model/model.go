@@ -28,6 +28,9 @@ type Port struct {
 type Domain struct {
 	Domain string `json:"domain"`
 	SSL    bool   `json:"ssl"`
+	// Wildcard is set on a hostname added by visiting it under that wildcard.
+	Wildcard string `json:"wildcard,omitempty"`
+	IssuedAt int64  `json:"issuedAt,omitempty"`
 }
 
 type BasicAuth struct {

@@ -20,6 +20,7 @@ const (
 	AppPrefix       = "sd-"
 	VolumePrefix    = "sd--"
 	ControlPort     = 3000
+	OnDemandPort    = 3443
 	LabelApp        = "sraakdock.app"
 	GitShaEnv       = "SRAAKDOCK_GIT_COMMIT_SHA"
 )

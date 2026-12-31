@@ -209,6 +209,7 @@
   "Two-factor login is on.": "Two-factor login is on.",
   "Type": "Type",
   "Type the app name to confirm. This cannot be undone.": "Type the app name to confirm. This cannot be undone.",
+  "Under a wildcard, each name gets its certificate on its first visit, which takes a few seconds. Up to 40 new names a week.": "Under a wildcard, each name gets its certificate on its first visit, which takes a few seconds. Up to 40 new names a week.",
   "Use env in build": "Use env in build",
   "Used once and not stored. It must not have a passphrase.": "Used once and not stored. It must not have a passphrase.",
   "User name": "User name",
@@ -251,5 +252,6 @@
   "this server": "this server",
   "unchanged": "unchanged",
   "value": "value",
-  "with HTTPS": "with HTTPS"
+  "with HTTPS": "with HTTPS",
+  "www.example.com or *.example.com": "www.example.com or *.example.com"
 }

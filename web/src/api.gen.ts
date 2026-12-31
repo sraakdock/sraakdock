@@ -1919,6 +1919,8 @@ export interface components {
         Domain: {
             domain: string;
             ssl: boolean;
+            wildcard?: string;
+            issuedAt?: number;
         };
         AppConfig: {
             projectId: string;

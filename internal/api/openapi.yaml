@@ -94,7 +94,7 @@ components:
     KeyValue: { type: object, required: [key, value], properties: { key: { type: string }, value: { type: string, description: "Always empty in responses for a secret; send empty to keep it" }, secret: { type: boolean } } }
     Volume: { type: object, required: [containerPath], properties: { containerPath: { type: string }, volumeName: { type: string }, hostPath: { type: string }, readOnly: { type: boolean } } }
     Port: { type: object, required: [containerPort, hostPort], properties: { containerPort: { type: integer }, hostPort: { type: integer }, protocol: { type: string }, publishMode: { type: string } } }
-    Domain: { type: object, required: [domain, ssl], properties: { domain: { type: string }, ssl: { type: boolean } } }
+    Domain: { type: object, required: [domain, ssl], properties: { domain: { type: string }, ssl: { type: boolean }, wildcard: { type: string }, issuedAt: { type: integer } } }
     AppConfig:
       type: object
       required: [projectId, description, tags, instanceCount, notExposed, containerHttpPort, websocket, nodeId, envVars, envInBuild, volumes, ports, redirectDomain, redirectCode, nginxTemplate, serviceOverride]

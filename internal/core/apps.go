@@ -166,7 +166,7 @@ func (u *AppUpdate) validate(a *model.App, s model.Settings) error {
 	if u.RedirectDomain != "" {
 		ok := u.RedirectDomain == DefaultDomain(s, a.Name) ||
 			slices.ContainsFunc(a.Domains, func(d model.Domain) bool { return d.Domain == u.RedirectDomain })
-		if !ok {
+		if !ok || strings.HasPrefix(u.RedirectDomain, "*.") {
 			return Invalid("redirect domain must be one of the app's domains")
 		}
 	}
@@ -555,10 +555,18 @@ func (c *Core) DeleteApps(ctx context.Context, names []string, withVolumes bool)
 }
 
 // AddDomain attaches a custom domain that already points to this server.
+// A wildcard (*.example.com) serves every hostname under it, each getting a
+// certificate on its first visit.
 func (c *Core) AddDomain(ctx context.Context, app, domain string) error {
-	domain, err := cleanDomain(domain)
+	name, wildcard := strings.CutPrefix(strings.TrimSpace(domain), "*.")
+	name, err := cleanDomain(name)
 	if err != nil {
 		return err
+	}
+	domain, probe := name, name
+	if wildcard {
+		// Any name under it shows whether the wildcard record points here.
+		domain, probe = "*."+name, "sd-"+strings.ToLower(secure.Token(6))+"."+name
 	}
 	c.mu.Lock()
 	defer c.mu.Unlock()
@@ -573,10 +581,13 @@ func (c *Core) AddDomain(ctx context.Context, app, domain string) error {
 	if err := c.domainFree(s, domain); err != nil {
 		return err
 	}
-	if err := c.verifyDomain(ctx, domain); err != nil {
+	if wildcard && name == s.RootDomain {
+		return Conflict("%s is how app subdomains are served", domain)
+	}
+	if err := c.verifyDomain(ctx, probe); err != nil {
 		return err
 	}
-	a.Domains = append(a.Domains, model.Domain{Domain: domain})
+	a.Domains = append(a.Domains, model.Domain{Domain: domain, SSL: wildcard})
 	if err := c.Store.PutApp(a); err != nil {
 		return err
 	}
@@ -590,10 +601,14 @@ func (c *Core) RemoveDomain(ctx context.Context, app, domain string) error {
 	if err != nil {
 		return err
 	}
-	a.Domains = slices.DeleteFunc(a.Domains, func(d model.Domain) bool { return d.Domain == domain })
-	if a.RedirectDomain == domain {
-		a.RedirectDomain = ""
-	}
+	// Removing a wildcard also removes the hostnames it added.
+	a.Domains = slices.DeleteFunc(a.Domains, func(d model.Domain) bool {
+		gone := d.Domain == domain || d.Wildcard == domain
+		if gone && a.RedirectDomain == d.Domain {
+			a.RedirectDomain = ""
+		}
+		return gone
+	})
 	if err := c.Store.PutApp(a); err != nil {
 		return err
 	}
@@ -618,6 +633,8 @@ func (c *Core) EnableAppSSL(ctx context.Context, app, domain string) error {
 			return Invalid("set the root domain first")
 		}
 		domain, mark = d, func() { a.SubdomainSSL = true }
+	} else if strings.HasPrefix(domain, "*.") {
+		return Invalid("certificates under a wildcard are issued on each name's first visit")
 	} else {
 		i := slices.IndexFunc(a.Domains, func(x model.Domain) bool { return x.Domain == domain })
 		if i < 0 {

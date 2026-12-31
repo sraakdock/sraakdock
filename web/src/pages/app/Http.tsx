@@ -24,7 +24,9 @@ export default function Http({ app, draft }: { app: App; draft: Draft }) {
                     <tbody>
                         {all.map((d) => (
                             <tr key={d.domain}>
-                                <td><a target="_blank" rel="noreferrer" href={`${d.ssl ? 'https' : 'http'}://${d.domain}`} className="flex items-center gap-2"><Icon name="globe" className="opacity-60" />{d.domain}</a></td>
+                                <td>{d.domain.startsWith('*.')
+                                    ? <span className="flex items-center gap-2"><Icon name="asterisk" className="opacity-60" />{d.domain}</span>
+                                    : <a target="_blank" rel="noreferrer" href={`${d.ssl ? 'https' : 'http'}://${d.domain}`} className="flex items-center gap-2"><Icon name="globe" className="opacity-60" />{d.domain}</a>}</td>
                                 <td>{d.ssl && <Pill value="HTTPS" />}</td>
                                 <td className="text-right">
                                     {!d.ssl && <Button icon="lock-simple" kind="secondary" disabled={ssl.busy} onClick={() => ssl.run(d.domain)}>{t('Enable HTTPS')}</Button>}
@@ -37,10 +39,11 @@ export default function Http({ app, draft }: { app: App; draft: Draft }) {
                 <Status action={ssl} done={t('Certificate installed.')} />
                 <Status action={remove} />
                 <div className="flex gap-2">
-                    <Input value={domain} onChange={(e) => setDomain(e.target.value)} placeholder="www.example.com" />
+                    <Input value={domain} onChange={(e) => setDomain(e.target.value)} placeholder={t('www.example.com or *.example.com')} />
                     <Button icon="plus" kind="secondary" disabled={!domain || add.busy} onClick={() => add.run()}>{t('Add domain')}</Button>
                 </div>
                 <DnsRecord domain={domain.trim().toLowerCase()} />
+                {all.some((d) => d.domain.startsWith('*.')) && <p className="text-xs opacity-60">{t('Under a wildcard, each name gets its certificate on its first visit, which takes a few seconds. Up to 40 new names a week.')}</p>}
                 <Status action={add} />
             </Card>
 
@@ -53,7 +56,7 @@ export default function Http({ app, draft }: { app: App; draft: Draft }) {
                     <Field label={t('Redirect all domains to')}>
                         <Select value={v.redirectDomain} onChange={(e) => set({ redirectDomain: e.target.value })}>
                             <option value="">{t('No redirect')}</option>
-                            {all.map((d) => <option key={d.domain}>{d.domain}</option>)}
+                            {all.filter((d) => !d.domain.startsWith('*.')).map((d) => <option key={d.domain}>{d.domain}</option>)}
                         </Select>
                     </Field>
                     <Field label={t('Redirect status')}>

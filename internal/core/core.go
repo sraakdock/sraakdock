@@ -55,6 +55,10 @@ type Core struct {
 	certMu  sync.Mutex
 	wake    chan struct{}
 	cron    *cron.Cron
+
+	onDemand onDemandState
+	// issueOverride replaces certificate requests in tests.
+	issueOverride func(context.Context, string) error
 }
 
 func New(cfg *config.Config, st *store.Store, d *docker.Docker, box *secure.Box, log *slog.Logger) *Core {

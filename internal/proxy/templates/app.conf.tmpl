@@ -1,4 +1,13 @@
 {{range .Servers}}
+{{if .Wildcard}}
+# HTTPS for each hostname is set up on its first visit.
+server {
+    listen 80;
+    server_name {{.Domain}};
+    location /.well-known/ { root {{$.WebRoot}}; }
+    location / { return 302 https://$host$request_uri; }
+}
+{{else}}
 {{if and .SSL .ForceSSL}}
 server {
     listen 80;
@@ -59,4 +68,5 @@ server {
         internal;
     }
 }
+{{end}}
 {{end}}
