@@ -29,6 +29,17 @@ paths:
     get: { summary: "Resource use of one node (?node=id) or of all nodes combined", responses: { "200": { description: OK, content: { application/json: { schema: { $ref: "#/components/schemas/Metrics" } } } } } }
   /api/v1/apps/{name}/metrics:
     get: { summary: Resource use of an app's containers added up, responses: { "200": { description: OK, content: { application/json: { schema: { $ref: "#/components/schemas/AppMetrics" } } } } } }
+  /api/v1/github:
+    get: { summary: GitHub connection, responses: { "200": { description: OK, content: { application/json: { schema: { $ref: "#/components/schemas/GitHubStatus" } } } } } }
+    delete: { summary: Forget the GitHub app credentials, responses: { "200": { description: OK } } }
+  /api/v1/github/manifest:
+    post: { summary: "Start connecting, {organization}", responses: { "200": { description: OK, content: { application/json: { schema: { $ref: "#/components/schemas/GitHubManifest" } } } } } }
+  /api/v1/github/repos:
+    get: { summary: Repositories the app can read, responses: { "200": { description: OK, content: { application/json: { schema: { type: array, items: { $ref: "#/components/schemas/GitHubRepo" } } } } } } }
+  /api/v1/github/callback:
+    get: { summary: "GitHub returns here with ?code&state", security: [], responses: { "302": { description: Redirect } } }
+  /api/v1/github/webhook:
+    post: { summary: "Events from GitHub, signed with X-Hub-Signature-256", security: [], responses: { "200": { description: "{started}" } } }
   /api/v1/system/disk:
     get: { summary: Disk usage, responses: { "200": { description: OK, content: { application/json: { schema: { $ref: "#/components/schemas/Disk" } } } } } }
   /api/v1/system/images: { get: { summary: "Unused images (?keepLast=n)", responses: { "200": { description: OK, content: { application/json: { schema: { type: array, items: { $ref: "#/components/schemas/Image" } } } } } } } }
@@ -113,7 +124,7 @@ components:
           required: [basicAuth, git]
           properties:
             basicAuth: { oneOf: [ { type: "null" }, { type: object, required: [user, password], properties: { user: { type: string }, password: { type: string } } } ] }
-            git: { oneOf: [ { type: "null" }, { type: object, required: [repo, branch, user, password, sshKey], properties: { repo: { type: string }, branch: { type: string }, user: { type: string }, password: { type: string }, sshKey: { type: string } } } ] }
+            git: { oneOf: [ { type: "null" }, { type: object, required: [repo, branch, user, password, sshKey], properties: { repo: { type: string }, branch: { type: string }, user: { type: string }, password: { type: string }, sshKey: { type: string }, github: { type: boolean } } } ] }
     App:
       allOf:
         - { $ref: "#/components/schemas/AppConfig" }
@@ -129,7 +140,7 @@ components:
             defaultDomain: { type: string }
             building: { type: boolean }
             basicAuth: { oneOf: [ { type: "null" }, { type: object, required: [user], properties: { user: { type: string } } } ] }
-            git: { oneOf: [ { type: "null" }, { type: object, required: [repo, branch, user, hasPassword, hasSshKey, webhookToken], properties: { repo: { type: string }, branch: { type: string }, user: { type: string }, hasPassword: { type: boolean }, hasSshKey: { type: boolean }, webhookToken: { type: string } } } ] }
+            git: { oneOf: [ { type: "null" }, { type: object, required: [repo, branch, user, hasPassword, hasSshKey, webhookToken, github], properties: { repo: { type: string }, branch: { type: string }, user: { type: string }, hasPassword: { type: boolean }, hasSshKey: { type: boolean }, webhookToken: { type: string }, github: { type: boolean } } } ] }
     Build: { type: object, required: [id, app, version, status, sourceType, image, gitHash, createdAt], properties: { id: { type: integer }, app: { type: string }, version: { type: integer }, status: { type: string, enum: [queued, building, success, failed] }, sourceType: { type: string }, image: { type: string }, gitHash: { type: string }, createdAt: { type: string }, finishedAt: { type: [string, "null"] } } }
     System: { type: object, required: [version, rootDomain, dashboardDomain, dashboardSsl, forceSsl, email, acmeStaging, otpEnabled, defaultRegistry, demoMode], properties: { version: { type: string }, rootDomain: { type: string }, dashboardDomain: { type: string }, dashboardSsl: { type: boolean }, forceSsl: { type: boolean }, email: { type: string }, acmeStaging: { type: boolean }, otpEnabled: { type: boolean }, defaultRegistry: { type: string }, demoMode: { type: boolean } } }
     Sample: { type: object, required: [time, cpu, cores, memUsed, memTotal, diskUsed, diskTotal, rx, tx], properties: { time: { type: integer }, cpu: { type: number }, cores: { type: integer }, memUsed: { type: integer }, memTotal: { type: integer }, diskUsed: { type: integer }, diskTotal: { type: integer }, rx: { type: number }, tx: { type: number } } }
@@ -137,6 +148,9 @@ components:
     Metrics: { type: object, required: [nodes, series], properties: { nodes: { type: array, items: { $ref: "#/components/schemas/NodeMetrics" } }, series: { type: array, items: { $ref: "#/components/schemas/Sample" } } } }
     ContainerSample: { type: object, required: [time, cpu, memUsed, memLimit, pids, rx, tx, read, write], properties: { time: { type: integer }, cpu: { type: number }, memUsed: { type: integer }, memLimit: { type: integer }, pids: { type: integer }, rx: { type: number }, tx: { type: number }, read: { type: number }, write: { type: number } } }
     AppMetrics: { type: object, required: [series], properties: { series: { type: array, items: { $ref: "#/components/schemas/ContainerSample" } } } }
+    GitHubStatus: { type: object, required: [connected, ready, name, owner, url, installUrl], properties: { connected: { type: boolean }, ready: { type: boolean }, name: { type: string }, owner: { type: string }, url: { type: string }, installUrl: { type: string } } }
+    GitHubManifest: { type: object, required: [url, manifest], properties: { url: { type: string }, manifest: { type: string } } }
+    GitHubRepo: { type: object, required: [fullName, private, defaultBranch], properties: { fullName: { type: string }, private: { type: boolean }, defaultBranch: { type: string } } }
     Disk: { type: object, required: [total, free, level], properties: { total: { type: integer }, free: { type: integer }, level: { type: string, enum: [ok, warning, critical] } } }
     Image: { type: object, required: [id, tags, size, created], properties: { id: { type: string }, tags: { type: array, items: { type: string } }, size: { type: integer }, created: { type: string } } }
     Cleanup: { type: object, required: [enabled, cron, keepLast], properties: { enabled: { type: boolean }, cron: { type: string }, keepLast: { type: integer } } }

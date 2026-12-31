@@ -37,6 +37,11 @@ type Server struct {
 
 type handler func(w http.ResponseWriter, r *http.Request) (any, error)
 
+type written struct{}
+
+// responded is returned by a handler that already wrote its response.
+var responded = written{}
+
 // New returns the handler for the API and the dashboard files.
 func New(c *core.Core, dashboard fs.FS) http.Handler {
 	s := &Server{core: c, demoIP: os.Getenv("SRAAKDOCK_DEMO_ADMIN_IP")}
@@ -115,6 +120,9 @@ func (s *Server) wrap(h handler) http.Handler {
 			}
 			s.core.Log.Error("request failed", "method", r.Method, "path", r.URL.Path, "error", err)
 			writeJSON(w, http.StatusInternalServerError, map[string]string{"error": "internal error; see the server log"})
+			return
+		}
+		if data == responded {
 			return
 		}
 		if data == nil {

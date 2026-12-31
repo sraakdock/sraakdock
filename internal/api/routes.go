@@ -49,6 +49,7 @@ type gitView struct {
 	HasPassword  bool   `json:"hasPassword"`
 	HasSSHKey    bool   `json:"hasSshKey"`
 	WebhookToken string `json:"webhookToken"`
+	GitHub       bool   `json:"github"`
 }
 
 // view hides stored secrets and adds computed fields.
@@ -65,7 +66,7 @@ func (s *Server) view(set model.Settings, a *model.App) (appView, error) {
 		v.BasicAuth = &basicView{a.BasicAuth.User}
 	}
 	if g := a.Git; g != nil {
-		v.Git = &gitView{g.Repo, g.Branch, g.User, g.PasswordEnc != "", g.SSHKeyEnc != "", g.WebhookToken}
+		v.Git = &gitView{g.Repo, g.Branch, g.User, g.PasswordEnc != "", g.SSHKeyEnc != "", g.WebhookToken, g.GitHub}
 	}
 	builds, err := s.core.Store.Builds(a.Name)
 	for _, b := range builds {
@@ -131,6 +132,27 @@ func (s *Server) routes() []route {
 		}},
 		{"POST /api/v1/auth/login", public, s.login},
 		{"POST /api/v1/webhooks/{name}", public, s.webhook},
+		{"POST /api/v1/github/webhook", public, s.githubWebhook},
+		{"GET /api/v1/github/callback", public, s.githubCallback},
+
+		{"GET /api/v1/github", sessionAuth, func(http.ResponseWriter, *http.Request) (any, error) {
+			return c.GitHubStatus()
+		}},
+		{"GET /api/v1/github/repos", sessionAuth, func(_ http.ResponseWriter, r *http.Request) (any, error) {
+			return c.GitHubRepos(r.Context())
+		}},
+		{"POST /api/v1/github/manifest", sessionAuth, func(w http.ResponseWriter, r *http.Request) (any, error) {
+			q, err := decode[struct {
+				Organization string `json:"organization"`
+			}](w, r)
+			if err != nil {
+				return nil, err
+			}
+			return c.ConnectGitHub(q.Organization)
+		}},
+		{"DELETE /api/v1/github", sessionAuth, func(http.ResponseWriter, *http.Request) (any, error) {
+			return ok(c.DisconnectGitHub())
+		}},
 
 		{"POST /api/v1/auth/logout", sessionAuth, func(_ http.ResponseWriter, r *http.Request) (any, error) {
 			return ok(c.Store.DeleteSession(secure.Hash(bearer(r))))
@@ -629,4 +651,28 @@ func pushedTo(body []byte, branch string) bool {
 		return false
 	}
 	return true
+}
+
+func (s *Server) githubWebhook(w http.ResponseWriter, r *http.Request) (any, error) {
+	body, err := io.ReadAll(http.MaxBytesReader(w, r.Body, 25<<20))
+	if err != nil {
+		return nil, core.Invalid("could not read the event: %v", err)
+	}
+	started, err := s.core.GitHubWebhook(r.Header.Get("X-GitHub-Event"), r.Header.Get("X-Hub-Signature-256"), body)
+	if err != nil {
+		return nil, err
+	}
+	return map[string]any{"started": started}, nil
+}
+
+// githubCallback is where GitHub sends the browser after creating the app. It
+// carries no session, so the single use state is what authorises it.
+func (s *Server) githubCallback(w http.ResponseWriter, r *http.Request) (any, error) {
+	next, err := s.core.FinishGitHub(r.Context(), r.URL.Query().Get("code"), r.URL.Query().Get("state"))
+	if err != nil {
+		s.core.Log.Warn("connecting GitHub", "error", err)
+		next = "/system?github=failed"
+	}
+	http.Redirect(w, r, next, http.StatusFound)
+	return responded, nil
 }

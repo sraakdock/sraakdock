@@ -2,6 +2,7 @@ import { useQuery } from '@tanstack/react-query'
 import { useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import { api, type System } from '../api'
+import GitHubCard from './GitHub'
 import Resources from './Resources'
 import { Button, Card, Check, Field, Pill, Status, useAction, Input } from '../ui'
 
@@ -12,6 +13,7 @@ export default function SystemPage() {
         <>
             <Resources />
             <Domain system={system.data} />
+            <GitHubCard />
         </>
     )
 }

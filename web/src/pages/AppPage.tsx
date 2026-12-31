@@ -9,7 +9,7 @@ import Deploy from './app/Deploy'
 import Http from './app/Http'
 import Monitor from './app/Monitor'
 
-export type Draft = { value: AppUpdate; set: (patch: Partial<AppUpdate>) => void }
+export type Draft = { value: AppUpdate; set: (patch: Partial<AppUpdate>) => void; reset: () => void }
 
 function toDraft(a: App): AppUpdate {
     return {
@@ -18,7 +18,7 @@ function toDraft(a: App): AppUpdate {
         nodeId: a.nodeId, envVars: a.envVars, envInBuild: a.envInBuild, volumes: a.volumes, ports: a.ports, redirectDomain: a.redirectDomain,
         redirectCode: a.redirectCode, nginxTemplate: a.nginxTemplate, serviceOverride: a.serviceOverride,
         basicAuth: a.basicAuth ? { user: a.basicAuth.user, password: '' } : null,
-        git: a.git ? { repo: a.git.repo, branch: a.git.branch, user: a.git.user, password: '', sshKey: '' } : null,
+        git: a.git ? { repo: a.git.repo, branch: a.git.branch, user: a.git.user, password: '', sshKey: '', github: a.git.github } : null,
     }
 }
 
@@ -36,7 +36,7 @@ function Editor({ app }: { app: App }) {
     const [draft, setDraft] = useState(() => toDraft(app))
     const [dirty, setDirty] = useState(false)
     const value = dirty ? draft : toDraft(app)
-    const edit: Draft = { value, set: (patch) => { setDraft({ ...value, ...patch }); setDirty(true) } }
+    const edit: Draft = { value, set: (patch) => { setDraft({ ...value, ...patch }); setDirty(true) }, reset: () => setDirty(false) }
     const save = useAction(async () => {
         await api('PUT', `/apps/${app.name}`, value)
         setDirty(false)

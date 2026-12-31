@@ -210,7 +210,15 @@ func (c *Core) build(ctx context.Context, b *model.Build, log buildLog) error {
 		err = extractArchive(c.Cfg.Data("uploads", filepath.Base(src.Content)), work)
 	case model.SourceGit:
 		log.Printf("Cloning %s (%s)...", redactURL(a.Git.Repo), a.Git.Branch)
-		b.GitHash, err = c.clone(ctx, a.Git, work, dir, log)
+		repo := *a.Git
+		if repo.GitHub {
+			var token string
+			if token, err = c.githubCloneToken(ctx, repo.Repo); err != nil {
+				break
+			}
+			repo.User, repo.PasswordEnc, repo.SSHKeyEnc = "x-access-token", c.Box.Seal(token), ""
+		}
+		b.GitHash, err = c.clone(ctx, &repo, work, dir, log)
 	default:
 		err = Invalid("unknown source type %q", src.Type)
 	}
@@ -402,6 +410,10 @@ func (c *Core) clone(ctx context.Context, g *model.GitRepo, work, scratch string
 	if password != "" {
 		askpass := filepath.Join(scratch, "askpass")
 		script := "#!/bin/sh\ncase \"$1\" in Username*) printf '%s' \"$SD_GIT_USER\";; *) printf '%s' \"$SD_GIT_PASSWORD\";; esac\n"
+		if g.GitHub {
+			// A submodule on another host must not be handed the token.
+			script = "#!/bin/sh\ncase \"$1\" in *\"//github.com'\"*|*\"@github.com'\"*) ;; *) exit 1;; esac\n" + strings.TrimPrefix(script, "#!/bin/sh\n")
+		}
 		if err := os.WriteFile(askpass, []byte(script), 0o700); err != nil {
 			return "", err
 		}

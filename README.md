@@ -62,6 +62,14 @@ recover saved passwords. **There is no backup and restore yet.**
 Image names, ports and limits can be overridden in
 `/sraakdock/data/config-override.json` (see `internal/config`).
 
+## Deploy from GitHub
+
+Enable HTTPS on the dashboard, then press **Connect GitHub** on the System page.
+GitHub creates an app owned by you with read access to the repositories you
+choose. In an app's Deployment tab, pick a repository and branch; every push to
+that branch builds and deploys it. Changing the dashboard domain breaks the
+connection: disconnect, delete the app on GitHub and connect again.
+
 ## Limits
 
 - Apps built on the server stay on it unless a push registry is set.

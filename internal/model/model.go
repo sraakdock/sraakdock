@@ -42,6 +42,8 @@ type GitRepo struct {
 	PasswordEnc  string `json:"passwordEnc"`
 	SSHKeyEnc    string `json:"sshKeyEnc"`
 	WebhookToken string `json:"webhookToken"`
+	// GitHub clones through the connected GitHub app.
+	GitHub bool `json:"github,omitempty"`
 }
 
 type App struct {
@@ -155,6 +157,18 @@ type Settings struct {
 	NodeKeyEnc string `json:"nodeKeyEnc"`
 	// RegistryS3 is set when the built-in registry stores images in a bucket.
 	RegistryS3 *S3Storage `json:"registryS3,omitempty"`
+	GitHub     *GitHubApp `json:"github,omitempty"`
+}
+
+// GitHubApp is the app registered on GitHub for this installation.
+type GitHubApp struct {
+	ID               int64  `json:"id"`
+	Slug             string `json:"slug"`
+	Name             string `json:"name"`
+	Owner            string `json:"owner"`
+	URL              string `json:"url"`
+	PrivateKeyEnc    string `json:"privateKeyEnc"`
+	WebhookSecretEnc string `json:"webhookSecretEnc"`
 }
 
 type S3Storage struct {

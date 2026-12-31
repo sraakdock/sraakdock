@@ -124,6 +124,7 @@ type AppUpdate struct {
 		User     string `json:"user"`
 		Password string `json:"password"` // empty keeps the current secret
 		SSHKey   string `json:"sshKey"`
+		GitHub   bool   `json:"github"`
 	} `json:"git"`
 }
 
@@ -255,7 +256,16 @@ func (c *Core) UpdateApp(ctx context.Context, name string, u AppUpdate) (*model.
 		}
 		// Saved secrets are reused only for the same repository, so editing the
 		// URL cannot send them to another server.
-		if old.Git != nil && old.Git.Repo == g.Repo && u.Git.Password == "" && u.Git.SSHKey == "" {
+		if u.Git.GitHub {
+			// Credentials come from the GitHub app, only ever for github.com.
+			if _, ok := githubRepo(g.Repo); !ok {
+				return nil, Invalid("not a GitHub repository URL")
+			}
+			if s.GitHub == nil {
+				return nil, Invalid("GitHub is not connected")
+			}
+			g.GitHub, g.User = true, ""
+		} else if old.Git != nil && !old.Git.GitHub && old.Git.Repo == g.Repo && u.Git.Password == "" && u.Git.SSHKey == "" {
 			g.PasswordEnc, g.SSHKeyEnc = old.Git.PasswordEnc, old.Git.SSHKeyEnc
 		} else {
 			key := strings.TrimSpace(strings.ReplaceAll(u.Git.SSHKey, "\r\n", "\n"))

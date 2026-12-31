@@ -4,10 +4,14 @@ import { useTranslation } from 'react-i18next'
 import { api, type App, type Build } from '../../api'
 import { Button, Card, Check, Field, Pill, Status, useAction, Input, TextArea, Terminal } from '../../ui'
 import type { Draft } from '../AppPage'
+import { useGitHub } from '../GitHub'
+import GitHubDeploy from './GitHubDeploy'
 
 export default function Deploy({ app, draft }: { app: App; draft: Draft }) {
     const { t } = useTranslation()
-    const [method, setMethod] = useState('git')
+    const github = useGitHub()
+    const [chosen, setMethod] = useState<string>()
+    const method = chosen ?? (app.git ? (app.git.github ? 'github' : 'git') : github.data?.connected ? 'github' : 'git')
     const [content, setContent] = useState('')
     const [open, setOpen] = useState<number | null>(null)
     const builds = useQuery({ queryKey: ['builds', app.name], queryFn: () => api<Build[]>('GET', `/apps/${app.name}/builds`), refetchInterval: 3000 })
@@ -17,8 +21,8 @@ export default function Deploy({ app, draft }: { app: App; draft: Draft }) {
     })
     const rollback = useAction((version: number) => api('POST', `/apps/${app.name}/rollback`, { version }))
 
-    const methods = [['git', t('Git repository'), 'git-branch'], ['image', t('Docker image'), 'package']]
-    const ready = method === 'git' ? !!app.git : !!content.trim()
+    const methods = [['github', 'GitHub', 'github-logo'], ['git', t('Git repository'), 'git-branch'], ['image', t('Docker image'), 'package']]
+    const ready = method === 'git' ? !!app.git && !app.git.github : !!content.trim()
 
     return (
         <>
@@ -29,8 +33,11 @@ export default function Deploy({ app, draft }: { app: App; draft: Draft }) {
                     ))}
                 </div>
                 {method === 'image' && <Input value={content} onChange={(e) => setContent(e.target.value)} placeholder="nginx:alpine" />}
+                {method === 'github' && <GitHubDeploy app={app} draft={draft} onBuild={setOpen} />}
                 {method === 'git' && <GitForm app={app} draft={draft} />}
-                <Button icon="rocket-launch" disabled={!ready || deploy.busy} onClick={() => deploy.run()}>{method === 'git' ? t('Build now') : t('Deploy')}</Button>
+                {method !== 'github' && (
+                    <Button icon="rocket-launch" disabled={!ready || deploy.busy} onClick={() => deploy.run()}>{method === 'git' ? t('Build now') : t('Deploy')}</Button>
+                )}
                 <Status action={deploy} />
             </Card>
 
@@ -74,9 +81,11 @@ function BuildLog({ app, version }: { app: string; version: number }) {
 
 function GitForm({ app, draft }: { app: App; draft: Draft }) {
     const { t } = useTranslation()
-    const git = draft.value.git ?? { repo: '', branch: 'main', user: '', password: '', sshKey: '' }
-    const set = (patch: Partial<typeof git>) => draft.set({ git: { ...git, ...patch } })
-    const webhook = app.git && `${location.origin}/api/v1/webhooks/${app.name}?token=${app.git.webhookToken}`
+    // A repository connected through GitHub is edited under its own method.
+    const current = draft.value.git
+    const git = current && !current.github ? current : { repo: '', branch: 'main', user: '', password: '', sshKey: '' }
+    const set = (patch: Partial<typeof git>) => draft.set({ git: { ...git, ...patch, github: false } })
+    const webhook = app.git && !app.git.github && `${location.origin}/api/v1/webhooks/${app.name}?token=${app.git.webhookToken}`
     return (
         <div className="space-y-3">
             <div className="grid gap-3 sm:grid-cols-2">

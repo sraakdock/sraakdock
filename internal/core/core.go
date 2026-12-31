@@ -42,6 +42,12 @@ type Core struct {
 	// registryMu keeps builds from pushing while registry images are copied.
 	registryMu sync.Mutex
 
+	// GitHubAPI replaces the GitHub API address in tests.
+	GitHubAPI        string
+	githubMu         sync.Mutex
+	githubState      string
+	githubStateUntil time.Time
+
 	// mu guards every change to apps, projects, registries and domains.
 	// It is held only for the change itself, never for a build.
 	mu      sync.Mutex
