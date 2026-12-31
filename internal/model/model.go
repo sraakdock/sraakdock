@@ -191,3 +191,24 @@ type S3Storage struct {
 	Folder       string `json:"folder"`
 	PathStyle    bool   `json:"pathStyle"`
 }
+
+// DatabaseServer is a managed PostgreSQL server.
+type DatabaseServer struct {
+	Name    string `json:"name"`
+	Version string `json:"version"`
+	// PasswordEnc is the superuser's password.
+	PasswordEnc string         `json:"passwordEnc"`
+	Created     time.Time      `json:"created"`
+	Databases   []Database     `json:"databases"`
+	Users       []DatabaseUser `json:"users"`
+}
+
+type Database struct {
+	Name  string `json:"name"`
+	Owner string `json:"owner"`
+}
+
+type DatabaseUser struct {
+	Name        string `json:"name"`
+	PasswordEnc string `json:"passwordEnc"`
+}

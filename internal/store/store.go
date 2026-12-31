@@ -29,6 +29,7 @@ var migrations = []string{
 	   created INTEGER NOT NULL, finished INTEGER NOT NULL DEFAULT 0,
 	   log TEXT NOT NULL DEFAULT '', UNIQUE (app, version));`,
 	`ALTER TABLE builds ADD COLUMN ports TEXT NOT NULL DEFAULT ''`,
+	`CREATE TABLE databases (name TEXT PRIMARY KEY, data TEXT NOT NULL)`,
 }
 
 type Store struct {
@@ -212,6 +213,23 @@ func (s *Store) PutRegistry(r *model.Registry) error {
 
 func (s *Store) DeleteRegistry(id string) error {
 	_, err := s.db.Exec(`DELETE FROM registries WHERE id = ?`, id)
+	return err
+}
+
+func (s *Store) DatabaseServers() ([]*model.DatabaseServer, error) {
+	return listDocs[model.DatabaseServer](s, `SELECT data FROM databases ORDER BY name`)
+}
+
+func (s *Store) DatabaseServer(name string) (*model.DatabaseServer, error) {
+	return getDoc[model.DatabaseServer](s, `SELECT data FROM databases WHERE name = ?`, name)
+}
+
+func (s *Store) PutDatabaseServer(d *model.DatabaseServer) error {
+	return s.putDoc(`INSERT INTO databases (name, data) VALUES (?, ?) ON CONFLICT (name) DO UPDATE SET data = excluded.data`, d.Name, d)
+}
+
+func (s *Store) DeleteDatabaseServer(name string) error {
+	_, err := s.db.Exec(`DELETE FROM databases WHERE name = ?`, name)
 	return err
 }
 

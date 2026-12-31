@@ -52,6 +52,15 @@ Flags: `--setup-port`, `--http-port`, `--https-port`, `--ip`, `--acme-staging`.
   compatible service instead of the server's disk; existing images are copied.
 - **API:** described in [internal/api/openapi.yaml](internal/api/openapi.yaml).
 
+## Databases
+
+On the **Databases** tab, create a PostgreSQL server (15 to 19), then its
+databases and users. Each database belongs to one user, and only that user can
+connect to it. **Connect** shows the connection string; give it to an app as a
+secret variable. Servers run on the main server and are reachable only from
+apps, not from the internet. Deleting a server deletes its data, and there are
+no backups.
+
 ## Operate
 
 ```sh

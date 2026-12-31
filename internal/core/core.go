@@ -53,6 +53,7 @@ type Core struct {
 	mu      sync.Mutex
 	proxyMu sync.Mutex
 	certMu  sync.Mutex
+	dbMu    sync.Mutex
 	wake    chan struct{}
 	cron    *cron.Cron
 

@@ -4,6 +4,7 @@ import (
 	"context"
 	"encoding/json"
 	"errors"
+	"maps"
 	"regexp"
 	"slices"
 	"strings"
@@ -551,11 +552,17 @@ func (c *Core) DeleteApps(ctx context.Context, names []string, withVolumes bool)
 			delete(volumes, config.VolumePrefix+v.VolumeName)
 		}
 	}
-	// Containers take a few seconds to release their volumes.
+	c.removeVolumes(slices.Collect(maps.Keys(volumes))...)
+	return nil
+}
+
+// removeVolumes deletes volumes in the background, as containers take a few
+// seconds to release them.
+func (c *Core) removeVolumes(names ...string) {
 	go func() {
 		ctx, cancel := context.WithTimeout(context.Background(), 2*time.Minute)
 		defer cancel()
-		for v := range volumes {
+		for _, v := range names {
 			for {
 				_, err := c.Docker.API.VolumeRemove(ctx, v, client.VolumeRemoveOptions{})
 				if err == nil || ctx.Err() != nil || strings.Contains(err.Error(), "no such volume") {
@@ -565,7 +572,6 @@ func (c *Core) DeleteApps(ctx context.Context, names []string, withVolumes bool)
 			}
 		}
 	}()
-	return nil
 }
 
 // AddDomain attaches a custom domain that already points to this server.

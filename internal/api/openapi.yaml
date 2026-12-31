@@ -14,6 +14,15 @@ paths:
   /api/v1/setup: { get: { summary: "First-time setup state {needed, url}; no login", responses: { "200": { description: OK } } } }
   /api/v1/setup/domains: { post: { summary: "Set {code, rootDomain, dashboardDomain, email}, get a certificate and close the setup port; no login", responses: { "200": { description: "{url}" } } } }
   /api/v1/setup/password: { post: { summary: "Set the first password {code, password}; HTTPS only, no login", responses: { "200": { description: "{token}" } } } }
+  /api/v1/databases:
+    get: { summary: "PostgreSQL versions and servers", responses: { "200": { description: OK, content: { application/json: { schema: { $ref: "#/components/schemas/Databases" } } } } } }
+    post: { summary: "Create a server {name, version}", responses: { "200": { description: OK } } }
+  /api/v1/databases/{server}: { delete: { summary: Delete a server and its data, responses: { "200": { description: OK } } } }
+  /api/v1/databases/{server}/users: { post: { summary: "Create a user {name}", responses: { "200": { description: OK } } } }
+  /api/v1/databases/{server}/users/{user}: { delete: { summary: Delete a user that owns nothing, responses: { "200": { description: OK } } } }
+  /api/v1/databases/{server}/databases: { post: { summary: "Create a database {name, owner}", responses: { "200": { description: OK } } } }
+  /api/v1/databases/{server}/databases/{database}: { delete: { summary: Delete a database and its data, responses: { "200": { description: OK } } } }
+  /api/v1/databases/{server}/databases/{database}/url: { get: { summary: "Connection string {url}, with the password", responses: { "200": { description: OK } } } }
   /api/v1/auth/login: { post: { summary: "Log in with {password, otp}", responses: { "200": { description: "{token} or {otpRequired: true}" } } } }
   /api/v1/auth/logout: { post: { summary: End this session, responses: { "200": { description: OK } } } }
   /api/v1/auth/password: { post: { summary: "Change password {oldPassword, newPassword}; ends other sessions", responses: { "200": { description: "{token}" } } } }
@@ -97,6 +106,28 @@ paths:
   /api/v1/nodes/{id}: { delete: { summary: Remove a worker, responses: { "200": { description: OK } } } }
 components:
   schemas:
+    Databases:
+      type: object
+      required: [versions, servers]
+      properties:
+        versions: { type: array, items: { type: string } }
+        servers:
+          type: array
+          items:
+            type: object
+            required: [name, version, host, ready, databases, users]
+            properties:
+              name: { type: string }
+              version: { type: string }
+              host: { type: string }
+              ready: { type: boolean }
+              users: { type: array, items: { type: string } }
+              databases:
+                type: array
+                items:
+                  type: object
+                  required: [name, owner]
+                  properties: { name: { type: string }, owner: { type: string } }
     KeyValue: { type: object, required: [key, value], properties: { key: { type: string }, value: { type: string, description: "Always empty in responses for a secret; send empty to keep it" }, secret: { type: boolean } } }
     Volume: { type: object, required: [containerPath], properties: { containerPath: { type: string }, volumeName: { type: string }, hostPath: { type: string }, readOnly: { type: boolean } } }
     Port: { type: object, required: [containerPort, hostPort], properties: { containerPort: { type: integer }, hostPort: { type: integer }, protocol: { type: string }, publishMode: { type: string } } }

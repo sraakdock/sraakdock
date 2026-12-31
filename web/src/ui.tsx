@@ -92,6 +92,7 @@ const tones: Record<string, string> = {
     rejected: 'badge-error',
     building: 'badge-warning',
     queued: 'badge-warning',
+    starting: 'badge-warning',
 }
 
 const marks: Record<string, string> = {
@@ -103,6 +104,7 @@ const marks: Record<string, string> = {
     rejected: 'x',
     building: 'hammer',
     queued: 'clock',
+    starting: 'clock',
     shutdown: 'stop',
     HTTPS: 'lock-simple',
 }

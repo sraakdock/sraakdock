@@ -43,3 +43,4 @@ export async function api<T = unknown>(method: string, path: string, body?: unkn
     return data as T
 }
 export type DynamicStatus = S['DynamicStatus']
+export type Databases = S['Databases']
