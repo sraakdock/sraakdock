@@ -51,7 +51,7 @@ export default function Resources() {
                     {chosen && !chosen.online ? t('This server is not reporting.') : t('Waiting for the first readings...')}
                 </p>
             ) : (
-                <div className="grid gap-3 sm:grid-cols-2">
+                <div className="grid grid-cols-2 gap-3 lg:grid-cols-4">
                     <Tile icon="cpu" title={t('CPU')} value={percent(now.cpu)} detail={`${now.cores} ${t('cores')}`}>
                         <TimeChart label={t('CPU')} times={times} max={100} format={percent}
                             lines={[{ name: t('CPU'), color: 'var(--chart-1)', values: series.map((s) => s.cpu) }]} />
@@ -61,7 +61,7 @@ export default function Resources() {
                             lines={[{ name: t('Memory'), color: 'var(--chart-1)', values: series.map((s) => share(s.memUsed, s.memTotal)) }]} />
                     </Tile>
                     <Tile icon="arrows-down-up" title={t('Network')} value={`↓ ${rate(now.rx)}`} detail={`↑ ${rate(now.tx)}`}>
-                        <div className="flex gap-3 text-xs">
+                        <div className="flex flex-wrap gap-x-3 text-xs">
                             {[down, up].map((l) => (
                                 <span key={l.name} className="flex items-center gap-1.5"><span className="h-0.5 w-3" style={{ background: l.color }} />{l.name}</span>
                             ))}
@@ -100,10 +100,10 @@ export default function Resources() {
 
 export function Tile({ icon, title, value, detail, children }: { icon: string; title: string; value: string; detail: string; children: ReactNode }) {
     return (
-        <div className="rounded-box border border-base-300 p-3">
+        <div className="min-w-0 rounded-box border border-base-300 p-2 sm:p-3">
             <div className="flex items-center gap-1.5 text-xs opacity-70"><Icon name={icon} className="text-base" />{title}</div>
             <div className="flex flex-wrap items-baseline justify-between gap-x-2">
-                <span className="font-mono text-2xl font-bold">{value}</span>
+                <span className="font-mono text-lg font-bold whitespace-nowrap sm:text-2xl">{value}</span>
                 <span className="font-mono text-xs opacity-60">{detail}</span>
             </div>
             <div className="mt-2 space-y-1">{children}</div>
