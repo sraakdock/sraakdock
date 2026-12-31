@@ -323,6 +323,10 @@ func (s *Server) routes() []route {
 		{"DELETE /api/v1/apps/{name}/domains/{domain}", sessionAuth, func(_ http.ResponseWriter, r *http.Request) (any, error) {
 			return ok(c.RemoveDomain(r.Context(), app(r), r.PathValue("domain")))
 		}},
+		{"GET /api/v1/apps/{name}/ports", sessionAuth, func(_ http.ResponseWriter, r *http.Request) (any, error) {
+			ports, err := c.ExposedPorts(r.Context(), app(r))
+			return map[string][]int{"ports": ports}, err
+		}},
 		{"GET /api/v1/apps/{name}/dynamic-domains", sessionAuth, func(_ http.ResponseWriter, r *http.Request) (any, error) {
 			return c.DynamicDomainStatus(app(r))
 		}},

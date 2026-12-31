@@ -7,6 +7,7 @@ info:
     endpoints also accept an app's token in `X-Sraakdock-App-Token`.
     Errors are `{"error": "message"}` with a 4xx or 5xx status.
 paths:
+  /api/v1/apps/{name}/ports: { get: { summary: "Ports the deployed version exposes {ports}", responses: { "200": { description: OK } } } }
   /api/v1/apps/{name}/dynamic-domains: { get: { summary: "Domains the app lists, and their certificates", responses: { "200": { description: OK, content: { application/json: { schema: { $ref: "#/components/schemas/DynamicStatus" } } } } } } }
   /api/v1/apps/{name}/dynamic-domains/fetch: { post: { summary: "Fetch the app's domain list now", responses: { "200": { description: OK, content: { application/json: { schema: { $ref: "#/components/schemas/DynamicStatus" } } } } } } }
   /api/v1/health: { get: { summary: Liveness and version, responses: { "200": { description: OK } } } }

@@ -119,6 +119,7 @@ type Build struct {
 	SourceType string     `json:"sourceType"`
 	Image      string     `json:"image"`
 	GitHash    string     `json:"gitHash"`
+	Ports      []int      `json:"-"` // exposed by the Dockerfile
 	CreatedAt  time.Time  `json:"createdAt"`
 	FinishedAt *time.Time `json:"finishedAt"`
 }

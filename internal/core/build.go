@@ -258,7 +258,7 @@ func (c *Core) build(ctx context.Context, b *model.Build, log buildLog) error {
 			return fmt.Errorf("docker push: %w", err)
 		}
 	}
-	b.Image = tag
+	b.Image, b.Ports = tag, dockerfilePorts(full)
 	return nil
 }
 

@@ -48,9 +48,7 @@ export default function Http({ app, draft }: { app: App; draft: Draft }) {
             <DynamicDomains app={app} draft={draft} />
 
             <Card icon="signpost" title={t('Routing')}>
-                <Field label={t('Container HTTP port')}>
-                    <Input type="number" value={v.containerHttpPort} onChange={(e) => set({ containerHttpPort: Number(e.target.value) })} />
-                </Field>
+                <PortField app={app} value={v.containerHttpPort} onChange={(containerHttpPort) => set({ containerHttpPort })} />
                 <Check label={t('WebSocket support')} checked={v.websocket} onChange={(websocket) => set({ websocket })} />
                 <div className="grid gap-3 sm:grid-cols-2">
                     <Field label={t('Redirect all domains to')}>
@@ -87,6 +85,36 @@ export default function Http({ app, draft }: { app: App; draft: Draft }) {
                     : <p className="text-sm opacity-60">{t('Using the built-in template.')}</p>}
             </Card>
         </>
+    )
+}
+
+/** The port input, offering the exposed ports while it has focus. */
+function PortField({ app, value, onChange }: { app: App; value: number; onChange: (port: number) => void }) {
+    const { t } = useTranslation()
+    const [focused, setFocused] = useState(false)
+    const exposed = useQuery({
+        queryKey: ['ports', app.name, app.deployedVersion],
+        queryFn: () => api<{ ports: number[] }>('GET', `/apps/${app.name}/ports`),
+    })
+    const ports = exposed.data?.ports ?? []
+    return (
+        // Focus may move from the input to a suggestion without closing them.
+        <div className="space-y-2" onFocus={() => setFocused(true)}
+            onBlur={(e) => !e.currentTarget.contains(e.relatedTarget) && setFocused(false)}>
+            <Field label={t('Container HTTP port')}>
+                <Input type="number" value={value} onChange={(e) => onChange(Number(e.target.value))} />
+            </Field>
+            {focused && ports.length > 0 && (
+                <div className="flex flex-wrap items-center gap-2">
+                    <span className="text-xs opacity-60">{t('Exposed ports:')}</span>
+                    {ports.map((p) => (
+                        // Pressing must not take focus away first: Safari does not focus buttons.
+                        <button key={p} type="button" className={`btn btn-sm font-mono ${p === value ? 'btn-primary' : ''}`}
+                            onPointerDown={(e) => e.preventDefault()} onMouseDown={(e) => e.preventDefault()} onClick={() => onChange(p)}>{p}</button>
+                    ))}
+                </div>
+            )}
+        </div>
     )
 }
 

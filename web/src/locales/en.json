@@ -80,6 +80,7 @@
   "Endpoint": "Endpoint",
   "Environment variables": "Environment variables",
   "Every push to this branch deploys the app.": "Every push to this branch deploys the app.",
+  "Exposed ports:": "Exposed ports:",
   "Fetch every (60s, 10m, 1h, 1d)": "Fetch every (60s, 10m, 1h, 1d)",
   "Fetch now": "Fetch now",
   "First choose a push registry below, so the new server can pull your apps.": "First choose a push registry below, so the new server can pull your apps.",

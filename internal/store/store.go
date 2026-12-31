@@ -28,6 +28,7 @@ var migrations = []string{
 	   source TEXT NOT NULL, image TEXT NOT NULL DEFAULT '', git_hash TEXT NOT NULL DEFAULT '',
 	   created INTEGER NOT NULL, finished INTEGER NOT NULL DEFAULT 0,
 	   log TEXT NOT NULL DEFAULT '', UNIQUE (app, version));`,
+	`ALTER TABLE builds ADD COLUMN ports TEXT NOT NULL DEFAULT ''`,
 }
 
 type Store struct {
@@ -238,13 +239,13 @@ func (s *Store) DeleteAllSessions() error {
 	return err
 }
 
-const buildCols = `id, app, version, status, source, image, git_hash, created, finished`
+const buildCols = `id, app, version, status, source, image, git_hash, created, finished, ports`
 
 func scanBuild(row interface{ Scan(...any) error }) (*model.Build, error) {
 	var b model.Build
-	var src string
+	var src, ports string
 	var created, finished int64
-	if err := row.Scan(&b.ID, &b.App, &b.Version, &b.Status, &src, &b.Image, &b.GitHash, &created, &finished); err != nil {
+	if err := row.Scan(&b.ID, &b.App, &b.Version, &b.Status, &src, &b.Image, &b.GitHash, &created, &finished, &ports); err != nil {
 		if errors.Is(err, sql.ErrNoRows) {
 			return nil, ErrNotFound
 		}
@@ -258,6 +259,11 @@ func scanBuild(row interface{ Scan(...any) error }) (*model.Build, error) {
 	if finished > 0 {
 		t := time.Unix(finished, 0).UTC()
 		b.FinishedAt = &t
+	}
+	if ports != "" {
+		if err := json.Unmarshal([]byte(ports), &b.Ports); err != nil {
+			return nil, err
+		}
 	}
 	return &b, nil
 }
@@ -315,8 +321,12 @@ func (s *Store) SetBuild(b *model.Build) error {
 	if b.FinishedAt != nil {
 		finished = b.FinishedAt.Unix()
 	}
-	_, err := s.db.Exec(`UPDATE builds SET status = ?, image = ?, git_hash = ?, finished = ? WHERE id = ?`,
-		b.Status, b.Image, b.GitHash, finished, b.ID)
+	ports, err := json.Marshal(b.Ports)
+	if err != nil {
+		return err
+	}
+	_, err = s.db.Exec(`UPDATE builds SET status = ?, image = ?, git_hash = ?, finished = ?, ports = ? WHERE id = ?`,
+		b.Status, b.Image, b.GitHash, finished, string(ports), b.ID)
 	return err
 }
 
