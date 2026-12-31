@@ -55,7 +55,7 @@ export default function Deploy({ app, draft }: { app: App; draft: Draft }) {
                     </tbody>
                 </table></div>
                 <Status action={rollback} />
-                {open !== null && <BuildLog app={app.name} version={open} />}
+                {open !== null && <BuildLog key={open} app={app.name} version={open} />}
             </Card>
 
             <Token app={app} />
@@ -69,7 +69,7 @@ function BuildLog({ app, version }: { app: string; version: number }) {
         queryFn: () => api<{ build: Build; log: string }>('GET', `/apps/${app}/builds/${version}`),
         refetchInterval: (q) => (['queued', 'building'].includes(q.state.data?.build.status ?? 'queued') ? 1500 : false),
     })
-    return <Terminal title={`build ${app} v${version}`}>{log.data?.log || '…'}</Terminal>
+    return <Terminal follow title={`build ${app} v${version}`}>{log.data?.log || '…'}</Terminal>
 }
 
 function GitForm({ app, draft }: { app: App; draft: Draft }) {

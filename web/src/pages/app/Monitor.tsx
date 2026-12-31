@@ -17,7 +17,7 @@ export default function Monitor({ app }: { app: App }) {
             <Stats app={app} />
             <Card icon="scroll" title={t('App logs')} actions={<Input placeholder={t('Search')} value={search} onChange={(e) => setSearch(e.target.value)} />}>
                 {logs.error && <Alert>{logs.error.message}</Alert>}
-                <Terminal title={`logs ${app.name}`}>{lines.join('\n') || t('No output.')}</Terminal>
+                <Terminal follow title={`logs ${app.name}`}>{lines.join('\n') || t('No output.')}</Terminal>
             </Card>
             <Card icon="stack" title={t('Instances')}>
                 {runtime.data && <p className="text-sm">{runtime.data.running} / {runtime.data.desired} {t('running')}</p>}

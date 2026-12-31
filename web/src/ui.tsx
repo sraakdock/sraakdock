@@ -1,6 +1,6 @@
 // React components over daisyUI classes.
 import { useMutation } from '@tanstack/react-query'
-import { useEffect, useRef, type ButtonHTMLAttributes, InputHTMLAttributes, ReactNode, SelectHTMLAttributes, TextareaHTMLAttributes } from 'react'
+import { useEffect, useLayoutEffect, useRef, type ButtonHTMLAttributes, InputHTMLAttributes, ReactNode, SelectHTMLAttributes, TextareaHTMLAttributes } from 'react'
 import { useTranslation } from 'react-i18next'
 
 /** A Phosphor icon; decorative, so the text next to it carries the meaning. */
@@ -117,7 +117,13 @@ export function Pill({ value }: { value: string }) {
 }
 
 /** Terminal style window for logs and commands. */
-export function Terminal({ title, children }: { title: string; children: ReactNode }) {
+/** With follow, the view stays at the newest line unless the reader has scrolled up. */
+export function Terminal({ title, follow, children }: { title: string; follow?: boolean; children: ReactNode }) {
+    const body = useRef<HTMLPreElement>(null)
+    const atEnd = useRef(true)
+    useLayoutEffect(() => {
+        if (follow && atEnd.current && body.current) body.current.scrollTop = body.current.scrollHeight
+    }, [follow, children])
     return (
         <div className="overflow-hidden rounded-box border border-base-300 bg-neutral text-neutral-content">
             <div className="flex items-center gap-1.5 border-b border-white/10 px-3 py-1.5">
@@ -126,7 +132,8 @@ export function Terminal({ title, children }: { title: string; children: ReactNo
                 <span className="size-2.5 rounded-full bg-[#5fd39a]" />
                 <span className="ml-2 flex items-center gap-1.5 font-mono text-xs opacity-60"><Icon name="terminal-window" />{title}</span>
             </div>
-            <pre className="max-h-96 overflow-auto p-3 text-xs leading-5 break-all whitespace-pre-wrap">{children}</pre>
+            <pre ref={body} onScroll={(e) => { const el = e.currentTarget; atEnd.current = el.scrollHeight - el.scrollTop - el.clientHeight < 16 }}
+                className="max-h-96 overflow-auto p-3 text-xs leading-5 break-all whitespace-pre-wrap">{children}</pre>
         </div>
     )
 }
