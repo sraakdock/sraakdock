@@ -7,46 +7,28 @@ import type { Draft } from '../AppPage'
 
 export default function Deploy({ app, draft }: { app: App; draft: Draft }) {
     const { t } = useTranslation()
-    const [method, setMethod] = useState(app.git ? 'git' : 'archive')
+    const [method, setMethod] = useState('git')
     const [content, setContent] = useState('')
-    const [file, setFile] = useState<File | null>(null)
     const [open, setOpen] = useState<number | null>(null)
     const builds = useQuery({ queryKey: ['builds', app.name], queryFn: () => api<Build[]>('GET', `/apps/${app.name}/builds`), refetchInterval: 3000 })
     const deploy = useAction(async () => {
-        let body: unknown = { type: method, content: method === 'git' ? '' : content }
-        if (method === 'archive') {
-            const form = new FormData()
-            form.append('file', file!)
-            body = form
-        }
-        const build = await api<Build>('POST', `/apps/${app.name}/deploy`, body)
+        const build = await api<Build>('POST', `/apps/${app.name}/deploy`, { type: method, content: method === 'git' ? '' : content })
         setOpen(build.version)
     })
     const rollback = useAction((version: number) => api('POST', `/apps/${app.name}/rollback`, { version }))
 
-    const methods = [
-        ['archive', t('Upload tarball'), 'upload-simple'], ['git', t('Git repository'), 'git-branch'], ['image', t('Docker image'), 'package'],
-        ['dockerfile', 'Dockerfile', 'file-code'],
-    ]
-    const ready = method === 'archive' ? !!file : method === 'git' ? !!app.git : !!content.trim()
+    const methods = [['git', t('Git repository'), 'git-branch'], ['image', t('Docker image'), 'package']]
+    const ready = method === 'git' ? !!app.git : !!content.trim()
 
     return (
         <>
             <Card icon="rocket-launch" title={t('Deploy')}>
                 <div className="join join-vertical sm:join-horizontal">
                     {methods.map(([id, label, icon]) => (
-                        <Button key={id} icon={icon} className="join-item" kind={method === id ? 'primary' : 'secondary'} onClick={() => { setMethod(id); setContent('') }}>{label}</Button>
+                        <Button key={id} icon={icon} className="join-item" kind={method === id ? 'primary' : 'secondary'} onClick={() => setMethod(id)}>{label}</Button>
                     ))}
                 </div>
-                {method === 'archive' && (
-                    <Field label={t('A .tar or .tar.gz with a Dockerfile')}>
-                        <Input type="file" accept=".tar,.gz,.tgz" onChange={(e) => setFile(e.target.files?.[0] ?? null)} />
-                    </Field>
-                )}
                 {method === 'image' && <Input value={content} onChange={(e) => setContent(e.target.value)} placeholder="nginx:alpine" />}
-                {method === 'dockerfile' && (
-                    <TextArea rows={8} value={content} onChange={(e) => setContent(e.target.value)} placeholder="FROM nginx:alpine" />
-                )}
                 {method === 'git' && <GitForm app={app} draft={draft} />}
                 <Button icon="rocket-launch" disabled={!ready || deploy.busy} onClick={() => deploy.run()}>{method === 'git' ? t('Build now') : t('Deploy')}</Button>
                 <Status action={deploy} />

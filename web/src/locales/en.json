@@ -1,5 +1,4 @@
 {
-  "A .tar or .tar.gz with a Dockerfile": "A .tar or .tar.gz with a Dockerfile",
   "Access key": "Access key",
   "Account": "Account",
   "Add a server": "Add a server",
@@ -196,7 +195,6 @@
   "Two-factor login is on.": "Two-factor login is on.",
   "Type": "Type",
   "Type the app name to confirm. This cannot be undone.": "Type the app name to confirm. This cannot be undone.",
-  "Upload tarball": "Upload tarball",
   "Use env in build": "Use env in build",
   "Used once and not stored. It must not have a passphrase.": "Used once and not stored. It must not have a passphrase.",
   "User name": "User name",
