@@ -79,6 +79,19 @@ func (c *Core) proxyFiles() (map[string]string, error) {
 		return nil, err
 	}
 
+	registry, err := c.selfRegistry()
+	if err != nil {
+		return nil, err
+	}
+	if registry != nil {
+		view := proxy.Registry{Domain: hostOnly(registry.Domain), WebRoot: webroot,
+			Upstream: fmt.Sprintf("%s:%d", config.RegistryService, registryInternalPort)}
+		view.CertPath, view.KeyPath = certPaths(view.Domain)
+		if files["conf.d/01-registry.conf"], err = proxy.Render(proxy.RegistryTemplate, view); err != nil {
+			return nil, err
+		}
+	}
+
 	for _, a := range apps {
 		if a.NotExposed {
 			continue

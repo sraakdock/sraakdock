@@ -54,11 +54,11 @@ function Shell() {
                         <img src="/favicon.svg" alt="" className="size-8" />
                         <span>sraak<span className="text-primary">dock</span></span>
                     </Link>
-                    <nav className="order-last w-full overflow-x-auto sm:order-none sm:w-auto sm:flex-1">
+                    <nav className="hidden flex-1 sm:block">
                         <ul className="menu menu-horizontal menu-sm flex-nowrap gap-1 p-0">
                             {nav.map(([to, label, icon]) => (
                                 <li key={to}>
-                                    <NavLink to={to} end={to === '/'} className={({ isActive }) => (isActive ? 'menu-active' : '')}><Icon name={icon} className="hidden text-base sm:inline" />{label}</NavLink>
+                                    <NavLink to={to} end={to === '/'} className={({ isActive }) => (isActive ? 'menu-active' : '')}><Icon name={icon} className="text-base" />{label}</NavLink>
                                 </li>
                             ))}
                         </ul>
@@ -70,7 +70,7 @@ function Shell() {
                     <Button kind="ghost" icon="sign-out" onClick={() => api('POST', '/auth/logout').finally(() => setToken(''))}>{t('Log out')}</Button>
                 </div>
             </header>
-            <main className="mx-auto max-w-5xl space-y-4 px-4 py-6">
+            <main className="mx-auto max-w-5xl space-y-4 px-4 pt-6 pb-24 sm:pb-6">
                 {disk.data && disk.data.level !== 'ok' && (
                     <Alert kind={disk.data.level === 'critical' ? 'error' : 'warning'}>
                         {t('The disk is almost full. Free some space in System.')}
@@ -89,6 +89,15 @@ function Shell() {
                     <Route path="*" element={<Apps />} />
                 </Routes>
             </main>
+            {/* On phones the menu sits at the bottom, within reach of a thumb. */}
+            <nav className="dock z-30 border-t border-base-300 bg-base-100 sm:hidden">
+                {nav.map(([to, label, icon]) => (
+                    <NavLink key={to} to={to} end={to === '/'} className={({ isActive }) => (isActive ? 'dock-active text-primary' : '')}>
+                        <Icon name={icon} className="text-xl" />
+                        <span className="dock-label">{label}</span>
+                    </NavLink>
+                ))}
+            </nav>
         </>
     )
 }

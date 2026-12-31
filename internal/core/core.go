@@ -39,6 +39,8 @@ type Core struct {
 	Log     *slog.Logger
 	NodeID  string
 	monitor monitor
+	// registryMu keeps builds from pushing while registry images are copied.
+	registryMu sync.Mutex
 
 	// mu guards every change to apps, projects, registries and domains.
 	// It is held only for the change itself, never for a build.
@@ -95,6 +97,9 @@ func (c *Core) Start(ctx context.Context) error {
 	}
 	if err := c.ReloadProxy(ctx); err != nil {
 		c.Log.Error("loading nginx config", "error", err)
+	}
+	if err := c.ensureRegistry(ctx); err != nil {
+		c.Log.Error("updating the self-hosted registry", "error", err)
 	}
 	if err := c.Store.FailInterrupted(); err != nil {
 		return err

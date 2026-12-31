@@ -71,7 +71,7 @@ function Editor({ app }: { app: App }) {
             {tab === 'monitor' && <Monitor app={app} />}
             {tab === 'danger' && <Danger app={app} />}
             {(dirty || save.error) && (
-                <div className="sticky bottom-3 z-10 space-y-2 rounded-box border border-primary bg-base-100 p-3 shadow-xl">
+                <div className="sticky bottom-20 z-10 sm:bottom-3 space-y-2 rounded-box border border-primary bg-base-100 p-3 shadow-xl">
                     <div className="flex items-center justify-between gap-2">
                         <span className="text-sm">{t('You have unsaved changes.')}</span>
                         <span className="flex gap-2">

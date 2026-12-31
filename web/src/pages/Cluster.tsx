@@ -1,8 +1,8 @@
 import { useQuery } from '@tanstack/react-query'
 import { Fragment, useState } from 'react'
 import { useTranslation } from 'react-i18next'
-import { api, type Node, type Registry, type System } from '../api'
-import { Alert, Button, Card, Field, Modal, Pill, Status, Terminal, bytes, useAction, Input, Select, TextArea, Icon } from '../ui'
+import { api, type Node, type Registry, type RegistryStorage, type System } from '../api'
+import { Alert, Button, Card, Check, Field, Modal, Pill, Status, Terminal, bytes, useAction, Input, Select, TextArea, Icon } from '../ui'
 
 export default function Cluster() {
     return (
@@ -156,16 +156,19 @@ function Registries() {
     const { t } = useTranslation()
     const registries = useQuery({ queryKey: ['registries'], queryFn: () => api<Registry[]>('GET', '/registries') })
     const system = useQuery({ queryKey: ['system'], queryFn: () => api<System>('GET', '/system') })
-    const blank = { domain: '', user: '', password: '', prefix: '' }
-    const [form, setForm] = useState(blank)
-    const add = useAction(() => api('POST', '/registries', form), () => setForm(blank))
+    const [adding, setAdding] = useState(false)
     const remove = useAction((id: string) => api('DELETE', `/registries/${id}`))
     const choose = useAction((id: string) => api('PUT', '/registries/default', { id }))
     const enable = useAction(() => api('POST', '/registries/self'))
     const current = system.data?.defaultRegistry ?? ''
+    const selfHosted = !!registries.data?.some((r) => r.selfHosted)
+    const storage = useQuery({ queryKey: ['registry-storage'], queryFn: () => api<RegistryStorage>('GET', '/registries/self/storage'), enabled: selfHosted })
+    const [editing, setEditing] = useState(false)
     return (
-        <Card icon="package" title={t('Docker registries')} actions={!registries.data?.some((r) => r.selfHosted) &&
-            <Button icon="database" kind="secondary" disabled={enable.busy} onClick={() => enable.run()}>{t('Enable self-hosted registry')}</Button>}>
+        <Card icon="package" title={t('Docker registries')} actions={<>
+            {!selfHosted && <Button icon="database" kind="secondary" disabled={enable.busy} onClick={() => enable.run()}>{t('Enable self-hosted registry')}</Button>}
+            <Button icon="plus" onClick={() => setAdding(true)}>{t('Add registry')}</Button>
+        </>}>
             <Status action={enable} />
             <Field label={t('Push built images to')}>
                 <Select value={current} onChange={(e) => choose.run(e.target.value)}>
@@ -187,14 +190,82 @@ function Registries() {
                 </tbody>
             </table></div>
             <Status action={remove} />
-            <div className="grid gap-2 sm:grid-cols-4">
-                <Input placeholder={t('Host, e.g. ghcr.io')} value={form.domain} onChange={(e) => setForm({ ...form, domain: e.target.value })} />
-                <Input placeholder={t('User name')} value={form.user} onChange={(e) => setForm({ ...form, user: e.target.value })} />
-                <Input type="password" autoComplete="new-password" placeholder={t('Password')} value={form.password} onChange={(e) => setForm({ ...form, password: e.target.value })} />
-                <Input placeholder={t('Image prefix (optional)')} value={form.prefix} onChange={(e) => setForm({ ...form, prefix: e.target.value })} />
-            </div>
-            <Button icon="plus" kind="secondary" disabled={!form.domain || !form.user || !form.password || add.busy} onClick={() => add.run()}>{t('Add registry')}</Button>
-            <Status action={add} />
+            {selfHosted && storage.data && (
+                <div className="flex flex-wrap items-center justify-between gap-2 rounded-box border border-base-300 p-3">
+                    <span className="flex items-center gap-2 text-sm">
+                        <Icon name={storage.data.type === 's3' ? 'cloud' : 'hard-drive'} className="text-lg text-primary" />
+                        {t('Self-hosted images are stored')} {storage.data.type === 's3'
+                            ? <span className="font-mono">s3://{storage.data.bucket}{storage.data.folder && `/${storage.data.folder}`}</span>
+                            : t('on this server\'s disk')}
+                    </span>
+                    <Button kind="secondary" icon="gear-six" onClick={() => setEditing(true)}>{t('Storage settings')}</Button>
+                </div>
+            )}
+            {editing && storage.data && <StorageSettings saved={storage.data} onClose={() => setEditing(false)} />}
+            {adding && <AddRegistry onClose={() => setAdding(false)} />}
         </Card>
+    )
+}
+
+function StorageSettings({ saved, onClose }: { saved: RegistryStorage; onClose: () => void }) {
+    const { t } = useTranslation()
+    const [form, setForm] = useState<RegistryStorage>({ ...saved, secretKey: '' })
+    const save = useAction(() => api('PUT', '/registries/self/storage', form), onClose)
+    const set = (patch: Partial<RegistryStorage>) => setForm({ ...form, ...patch })
+    const s3 = form.type === 's3'
+    const changed = s3 || saved.type !== 'local'
+    const ready = !s3 || (!!form.bucket && !!form.accessKey && (!!form.secretKey || saved.type === 's3'))
+    return (
+        <Modal icon="database" title={t('Registry storage')} onClose={onClose}>
+            <form className="space-y-3" onSubmit={(e) => { e.preventDefault(); save.run() }}>
+                <div className="join w-full">
+                    <Button icon="hard-drive" className="join-item flex-1" kind={s3 ? 'secondary' : 'primary'} onClick={() => set({ type: 'local' })}>{t('Local disk')}</Button>
+                    <Button icon="cloud" className="join-item flex-1" kind={s3 ? 'primary' : 'secondary'} onClick={() => set({ type: 's3' })}>{t('S3')}</Button>
+                </div>
+                {s3 && (
+                    <div className="grid gap-3 sm:grid-cols-2">
+                        <Field label={t('Bucket')}><Input value={form.bucket} onChange={(e) => set({ bucket: e.target.value })} /></Field>
+                        <Field label={t('Region')}><Input placeholder="us-east-1" value={form.region} onChange={(e) => set({ region: e.target.value })} /></Field>
+                        <Field label={t('Access key')}><Input autoComplete="off" value={form.accessKey} onChange={(e) => set({ accessKey: e.target.value })} /></Field>
+                        <Field label={t('Secret key')}>
+                            <Input type="password" autoComplete="new-password" placeholder={saved.type === 's3' ? t('unchanged') : ''} value={form.secretKey ?? ''}
+                                onChange={(e) => set({ secretKey: e.target.value })} />
+                        </Field>
+                        <div className="sm:col-span-2">
+                            <Field label={t('Endpoint')} hint={t('Leave empty for Amazon S3. Set it for MinIO, Cloudflare R2 and other compatible services.')}>
+                                <Input placeholder="https://s3.example.com" value={form.endpoint} onChange={(e) => set({ endpoint: e.target.value })} />
+                            </Field>
+                        </div>
+                        <Field label={t('Folder in the bucket (optional)')}><Input value={form.folder} onChange={(e) => set({ folder: e.target.value })} /></Field>
+                        <div className="self-end pb-1"><Check label={t('Path-style addresses')} checked={form.pathStyle} onChange={(pathStyle) => set({ pathStyle })} /></div>
+                    </div>
+                )}
+                <p className="text-xs opacity-60">{t('Images your apps use are copied to the new storage, and builds wait meanwhile. This can take several minutes. If the copy fails, nothing changes.')}</p>
+                <Button type="submit" icon="floppy-disk" className="w-full" disabled={!changed || !ready || save.busy}>{t('Save and copy images')}</Button>
+                <Status action={save} />
+            </form>
+        </Modal>
+    )
+}
+
+function AddRegistry({ onClose }: { onClose: () => void }) {
+    const { t } = useTranslation()
+    const [form, setForm] = useState({ domain: '', user: '', password: '', prefix: '' })
+    const add = useAction(() => api('POST', '/registries', form), onClose)
+    return (
+        <Modal icon="package" title={t('Add registry')} onClose={onClose}>
+            <form className="space-y-3" onSubmit={(e) => { e.preventDefault(); add.run() }}>
+                <Field label={t('Host')} hint={t('For example ghcr.io or docker.io')}>
+                    <Input value={form.domain} onChange={(e) => setForm({ ...form, domain: e.target.value })} />
+                </Field>
+                <div className="grid gap-3 sm:grid-cols-2">
+                    <Field label={t('User name')}><Input autoComplete="off" value={form.user} onChange={(e) => setForm({ ...form, user: e.target.value })} /></Field>
+                    <Field label={t('Password')}><Input type="password" autoComplete="new-password" value={form.password} onChange={(e) => setForm({ ...form, password: e.target.value })} /></Field>
+                </div>
+                <Field label={t('Image prefix (optional)')}><Input value={form.prefix} onChange={(e) => setForm({ ...form, prefix: e.target.value })} /></Field>
+                <Button type="submit" icon="plus" className="w-full" disabled={!form.domain || !form.user || !form.password || add.busy}>{t('Add registry')}</Button>
+                <Status action={add} />
+            </form>
+        </Modal>
     )
 }

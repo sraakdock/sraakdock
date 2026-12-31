@@ -349,3 +349,28 @@ func (s *Store) PruneBuilds(app string, keep, deployed int) error {
 		app, deployed, model.BuildSuccess, model.BuildFailed, app, keep)
 	return err
 }
+
+// RenameImagePrefix rewrites the images of builds that start with old.
+func (s *Store) RenameImagePrefix(old, new string) error {
+	_, err := s.db.Exec(`UPDATE builds SET image = ? || substr(image, length(?) + 1) WHERE substr(image, 1, length(?)) = ?`,
+		new, old, old, old)
+	return err
+}
+
+// ImagesWithPrefix lists the distinct images of builds that start with prefix.
+func (s *Store) ImagesWithPrefix(prefix string) ([]string, error) {
+	rows, err := s.db.Query(`SELECT DISTINCT image FROM builds WHERE substr(image, 1, length(?)) = ?`, prefix, prefix)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	var out []string
+	for rows.Next() {
+		var image string
+		if err := rows.Scan(&image); err != nil {
+			return nil, err
+		}
+		out = append(out, image)
+	}
+	return out, rows.Err()
+}

@@ -35,7 +35,6 @@ type Config struct {
 	AgentImage    string `json:"agentImage"`
 	HTTPPort      int    `json:"httpPort"`
 	HTTPSPort     int    `json:"httpsPort"`
-	RegistryPort  int    `json:"registryPort"`
 	BuildHistory  int    `json:"buildHistory"`
 	LogLines      int    `json:"logLines"`
 }
@@ -49,7 +48,6 @@ func Load(base string) (*Config, error) {
 		AgentImage:    "alpine:3.22",
 		HTTPPort:      80,
 		HTTPSPort:     443,
-		RegistryPort:  996,
 		BuildHistory:  50,
 		LogLines:      500,
 	}

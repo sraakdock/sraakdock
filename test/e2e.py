@@ -374,10 +374,10 @@ def stage_cluster():
     def registry():
         if not any(r["selfHosted"] for r in api("GET", "/registries")):
             api("POST", "/registries/self")
-        eventually(lambda: page(f"https://registry.{ROOT}:996/v2/", status=401))
+        eventually(lambda: page(f"https://registry.{ROOT}/v2/", status=401))
         create("pushed")
         deploy("pushed", "dockerfile", site("via-registry"))
-        assert api("GET", "/apps/pushed/builds/1")["build"]["image"].startswith(f"registry.{ROOT}:996/")
+        assert api("GET", "/apps/pushed/builds/1")["build"]["image"].startswith(f"registry.{ROOT}/")
         page(url("pushed"), "via-registry")
 
     def join():

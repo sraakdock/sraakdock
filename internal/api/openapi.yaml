@@ -69,6 +69,9 @@ paths:
     delete: { summary: Remove a registry, responses: { "200": { description: OK } } }
   /api/v1/registries/default: { put: { summary: "Choose the push registry {id}", responses: { "200": { description: OK } } } }
   /api/v1/registries/self: { post: { summary: Enable the self-hosted registry, responses: { "200": { description: OK } } } }
+  /api/v1/registries/self/storage:
+    get: { summary: Where the self-hosted registry keeps images, responses: { "200": { description: OK, content: { application/json: { schema: { $ref: "#/components/schemas/RegistryStorage" } } } } } }
+    put: { summary: "Move the registry to local disk or S3 and copy its images; an empty secretKey keeps the saved one", responses: { "200": { description: OK } } }
   /api/v1/nodes:
     get: { summary: List swarm nodes, responses: { "200": { description: OK, content: { application/json: { schema: { type: array, items: { $ref: "#/components/schemas/Node" } } } } } } }
     post: { summary: "Join a server {host, port, user, privateKey, role}; an empty privateKey uses the key from /nodes/key", responses: { "200": { description: OK } } }
@@ -136,5 +139,6 @@ components:
     Cleanup: { type: object, required: [enabled, cron, keepLast], properties: { enabled: { type: boolean }, cron: { type: string }, keepLast: { type: integer } } }
     Runtime: { type: object, required: [running, desired, tasks], properties: { running: { type: integer }, desired: { type: integer }, tasks: { type: array, items: { type: object, required: [id, nodeId, state, desiredState, message, error, time], properties: { id: { type: string }, nodeId: { type: string }, state: { type: string }, desiredState: { type: string }, message: { type: string }, error: { type: string }, time: { type: string } } } } } }
     Project: { type: object, required: [id, name, parentId, description], properties: { id: { type: string }, name: { type: string }, parentId: { type: string }, description: { type: string } } }
+    RegistryStorage: { type: object, required: [type, bucket, region, endpoint, accessKey, folder, pathStyle], properties: { type: { type: string, enum: [local, s3] }, bucket: { type: string }, region: { type: string }, endpoint: { type: string }, accessKey: { type: string }, secretKey: { type: string }, folder: { type: string }, pathStyle: { type: boolean } } }
     Registry: { type: object, required: [id, domain, user, prefix, selfHosted], properties: { id: { type: string }, domain: { type: string }, user: { type: string }, prefix: { type: string }, selfHosted: { type: boolean } } }
     Node: { type: object, required: [id, hostname, role, address, state, leader, current, cpus, memory, engine], properties: { id: { type: string }, hostname: { type: string }, role: { type: string }, address: { type: string }, state: { type: string }, leader: { type: boolean }, current: { type: boolean }, cpus: { type: integer }, memory: { type: integer }, engine: { type: string } } }

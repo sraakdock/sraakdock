@@ -152,4 +152,16 @@ type Settings struct {
 	Cleanup         CleanupSchedule `json:"cleanup"`
 	// NodeKeyEnc is the SSH private key offered for joining servers.
 	NodeKeyEnc string `json:"nodeKeyEnc"`
+	// RegistryS3 is set when the built-in registry stores images in a bucket.
+	RegistryS3 *S3Storage `json:"registryS3,omitempty"`
+}
+
+type S3Storage struct {
+	Bucket       string `json:"bucket"`
+	Region       string `json:"region"`
+	Endpoint     string `json:"endpoint"`
+	AccessKey    string `json:"accessKey"`
+	SecretKeyEnc string `json:"secretKeyEnc"`
+	Folder       string `json:"folder"`
+	PathStyle    bool   `json:"pathStyle"`
 }

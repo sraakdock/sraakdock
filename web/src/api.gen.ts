@@ -1518,6 +1518,60 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/registries/self/storage": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Where the self-hosted registry keeps images */
+        get: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["RegistryStorage"];
+                    };
+                };
+            };
+        };
+        /** Move the registry to local disk or S3 and copy its images; an empty secretKey keeps the saved one */
+        put: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+            };
+        };
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/nodes": {
         parameters: {
             query?: never;
@@ -1803,6 +1857,17 @@ export interface components {
             name: string;
             parentId: string;
             description: string;
+        };
+        RegistryStorage: {
+            /** @enum {string} */
+            type: "local" | "s3";
+            bucket: string;
+            region: string;
+            endpoint: string;
+            accessKey: string;
+            secretKey?: string;
+            folder: string;
+            pathStyle: boolean;
         };
         Registry: {
             id: string;

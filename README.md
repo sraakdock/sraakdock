@@ -7,7 +7,7 @@ CapRover, written in Go with a React dashboard.
 
 ## Install
 
-You need a Linux server with Docker (with buildx), ports 80, 443 and 996 open,
+You need a Linux server with Docker (with buildx), ports 80 and 443 open,
 and a domain with `A` records for both `example.com` and `*.example.com`
 pointing at **that one server**.
 
@@ -40,6 +40,9 @@ Other flags: `--acme-staging`, `--no-ssl`, `--admin-port`, `--http-port`,
   server or all of them. A small `sraakdock-agent` container on every server
   reports every two seconds through Docker's logs; a few minutes of history are
   kept in memory.
+- **Registry:** the self-hosted registry answers at `registry.<root-domain>` on
+  port 443. Under **Storage settings** it can keep images in Amazon S3 or a
+  compatible service instead of the server's disk; existing images are copied.
 - **API:** described in [internal/api/openapi.yaml](internal/api/openapi.yaml).
 
 ## Operate

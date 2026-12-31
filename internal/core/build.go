@@ -100,7 +100,9 @@ func (c *Core) buildWorker(ctx context.Context) {
 	for {
 		b, err := c.Store.NextQueued()
 		if err == nil {
+			c.registryMu.Lock()
 			c.runBuild(ctx, b)
+			c.registryMu.Unlock()
 			continue
 		}
 		if !errors.Is(err, store.ErrNotFound) {

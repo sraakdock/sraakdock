@@ -10,16 +10,12 @@ import (
 	"strconv"
 	"strings"
 
-	"github.com/moby/moby/api/types/mount"
-	"github.com/moby/moby/api/types/network"
-	"github.com/moby/moby/api/types/swarm"
 	"github.com/moby/moby/client"
 	"github.com/sraakdock/sraakdock/internal/config"
 	"github.com/sraakdock/sraakdock/internal/docker"
 	"github.com/sraakdock/sraakdock/internal/model"
 	"github.com/sraakdock/sraakdock/internal/secure"
 	"github.com/sraakdock/sraakdock/internal/store"
-	"golang.org/x/crypto/bcrypt"
 )
 
 // authFor returns the swarm registry credentials matching an image, if any.
@@ -142,9 +138,17 @@ func (c *Core) DeleteRegistry(ctx context.Context, id string) error {
 		if err := c.Docker.Remove(ctx, config.RegistryService); err != nil {
 			return err
 		}
+		if err := c.Store.UpdateSettings(func(s *model.Settings) error { s.RegistryS3 = nil; return nil }); err != nil {
+			return err
+		}
 	}
 	if err := c.Store.DeleteRegistry(id); err != nil {
 		return err
+	}
+	if r.SelfHosted {
+		if err := c.ReloadProxy(ctx); err != nil {
+			return err
+		}
 	}
 	return c.writeDockerAuth()
 }
@@ -201,71 +205,4 @@ func (c *Core) imageTag(b *model.Build) (string, bool, error) {
 		parts = append(parts, r.Prefix)
 	}
 	return strings.Join(append(parts, name), "/"), true, nil
-}
-
-// EnableSelfRegistry runs a registry at registry.<root> with TLS and a password.
-func (c *Core) EnableSelfRegistry(ctx context.Context) error {
-	c.mu.Lock()
-	defer c.mu.Unlock()
-	s, err := c.settings()
-	if err != nil {
-		return err
-	}
-	if !s.DashboardSSL {
-		return Invalid("enable HTTPS on the dashboard first")
-	}
-	if s.ACMEStaging {
-		return Invalid("Docker does not trust staging certificates; switch to real certificates first")
-	}
-	regs, err := c.Store.Registries()
-	if err != nil {
-		return err
-	}
-	if slices.ContainsFunc(regs, func(r *model.Registry) bool { return r.SelfHosted }) {
-		return Conflict("the self-hosted registry is already enabled")
-	}
-	domain := "registry." + s.RootDomain
-	if err := c.issueCert(ctx, domain); err != nil {
-		return err
-	}
-	password := secure.Token(24)
-	hash, err := bcrypt.GenerateFromPassword([]byte(password), bcrypt.DefaultCost)
-	if err != nil {
-		return err
-	}
-	dir := c.Cfg.Data("registry")
-	if err := os.MkdirAll(dir+"/storage", 0o755); err != nil {
-		return err
-	}
-	if err := os.WriteFile(dir+"/htpasswd", []byte("sraakdock:"+string(hash)+"\n"), 0o644); err != nil {
-		return err
-	}
-	cert, key := certPaths(domain)
-	spec := c.infraSpec(config.RegistryService, &swarm.ContainerSpec{
-		Image: c.Cfg.RegistryImage,
-		Env: []string{
-			"REGISTRY_AUTH=htpasswd", "REGISTRY_AUTH_HTPASSWD_REALM=sraakdock", "REGISTRY_AUTH_HTPASSWD_PATH=/auth/htpasswd",
-			"REGISTRY_HTTP_TLS_CERTIFICATE=" + cert, "REGISTRY_HTTP_TLS_KEY=" + key,
-			"REGISTRY_HTTP_SECRET=" + secure.Token(32), "OTEL_TRACES_EXPORTER=none",
-		},
-		Mounts: []mount.Mount{
-			bind(dir+"/storage", "/var/lib/registry", false),
-			bind(dir+"/htpasswd", "/auth/htpasswd", true),
-			bind(c.Cfg.Data("letsencrypt"), "/etc/letsencrypt", true),
-		},
-	}, hostPort(uint32(c.Cfg.RegistryPort), 5000, network.TCP))
-	if err := c.Docker.Apply(ctx, spec, ""); err != nil {
-		return err
-	}
-	r := &model.Registry{ID: secure.Token(8), Domain: domain + ":" + strconv.Itoa(c.Cfg.RegistryPort),
-		User: "sraakdock", PasswordEnc: c.Box.Seal(password), SelfHosted: true}
-	if err := c.Store.PutRegistry(r); err != nil {
-		return err
-	}
-	if s.DefaultRegistry == "" {
-		if err := c.Store.UpdateSettings(func(s *model.Settings) error { s.DefaultRegistry = r.ID; return nil }); err != nil {
-			return err
-		}
-	}
-	return c.writeDockerAuth()
 }

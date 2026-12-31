@@ -18,6 +18,8 @@ var (
 	RootTemplate string
 	//go:embed templates/app.conf.tmpl
 	AppTemplate string
+	//go:embed templates/registry.conf.tmpl
+	RegistryTemplate string
 )
 
 type Base struct{ ConfDir string }
@@ -25,6 +27,10 @@ type Base struct{ ConfDir string }
 type Root struct {
 	Domain, Upstream, WebRoot, CertPath, KeyPath string
 	SSL, ForceSSL                                bool
+}
+
+type Registry struct {
+	Domain, Upstream, WebRoot, CertPath, KeyPath string
 }
 
 type Server struct {

@@ -222,12 +222,6 @@ func (c *Core) RenewCerts(ctx context.Context) error {
 	if _, err := c.Docker.Exec(ctx, config.CertbotService, "certbot", "renew", "--non-interactive"); err != nil {
 		c.Log.Error("certbot renew", "error", err)
 	}
-	// The self-hosted registry reads its certificate only at start.
-	if c.certRecentlyChanged("registry." + s.RootDomain) {
-		if err := c.Docker.Restart(ctx, config.RegistryService); err != nil {
-			return err
-		}
-	}
 	return c.ReloadProxy(ctx)
 }
 

@@ -404,6 +404,16 @@ func (s *Server) routes() []route {
 			}
 			return ok(c.SetDefaultRegistry(r.Context(), q.ID))
 		}},
+		{"GET /api/v1/registries/self/storage", sessionAuth, func(http.ResponseWriter, *http.Request) (any, error) {
+			return c.RegistryStorage()
+		}},
+		{"PUT /api/v1/registries/self/storage", sessionAuth, func(w http.ResponseWriter, r *http.Request) (any, error) {
+			q, err := decode[core.RegistryStorage](w, r)
+			if err != nil {
+				return nil, err
+			}
+			return ok(c.SetRegistryStorage(r.Context(), q))
+		}},
 		{"POST /api/v1/registries/self", sessionAuth, func(_ http.ResponseWriter, r *http.Request) (any, error) {
 			return ok(c.EnableSelfRegistry(r.Context()))
 		}},
