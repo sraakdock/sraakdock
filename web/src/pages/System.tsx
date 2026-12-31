@@ -3,7 +3,7 @@ import { useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import { api, type System } from '../api'
 import Resources from './Resources'
-import { Button, Card, Check, Field, Pill, Rows, Status, useAction, Input, TextArea } from '../ui'
+import { Button, Card, Check, Field, Pill, Status, useAction, Input } from '../ui'
 
 export default function SystemPage() {
     const system = useQuery({ queryKey: ['system'], queryFn: () => api<System>('GET', '/system') })
@@ -12,8 +12,6 @@ export default function SystemPage() {
         <>
             <Resources />
             <Domain system={system.data} />
-            <Nginx />
-            <Certbot />
         </>
     )
 }
@@ -49,61 +47,6 @@ function Domain({ system }: { system: System }) {
             <Check label={t('Redirect dashboard HTTP to HTTPS')} checked={system.forceSsl} disabled={!system.dashboardSsl} onChange={(v) => redirect.run(v)} />
             <Status action={ssl} done={t('Certificate installed.')} />
             <Status action={redirect} />
-        </Card>
-    )
-}
-
-type Templates = { base: string; root: string; defaultBase: string; defaultRoot: string }
-
-function Nginx() {
-    const { t } = useTranslation()
-    const templates = useQuery({ queryKey: ['nginx'], queryFn: () => api<Templates>('GET', '/system/nginx') })
-    const [edit, setEdit] = useState<{ base: string; root: string } | null>(null)
-    const save = useAction(() => api('PUT', '/system/nginx', edit), () => setEdit(null))
-    const d = templates.data
-    return (
-        <Card icon="file-code" title={t('Nginx templates')} actions={!edit && d &&
-            <Button icon="pencil-simple" kind="secondary" onClick={() => setEdit({ base: d.base || d.defaultBase, root: d.root || d.defaultRoot })}>{t('Edit')}</Button>}>
-            {edit && d && (
-                <>
-                    <Field label={t('Base (nginx.conf)')}><TextArea rows={14} value={edit.base} onChange={(e) => setEdit({ ...edit, base: e.target.value })} /></Field>
-                    <Field label={t('Dashboard and default server')}><TextArea rows={14} value={edit.root} onChange={(e) => setEdit({ ...edit, root: e.target.value })} /></Field>
-                    <div className="flex gap-2">
-                        <Button icon="arrows-clockwise" onClick={() => save.run()}>{t('Save and reload')}</Button>
-                        <Button icon="arrow-counter-clockwise" kind="secondary" onClick={() => setEdit({ base: d.defaultBase, root: d.defaultRoot })}>{t('Restore default')}</Button>
-                        <Button icon="x" kind="ghost" onClick={() => setEdit(null)}>{t('Cancel')}</Button>
-                    </div>
-                </>
-            )}
-            <Status action={save} done={t('Saved.')} />
-        </Card>
-    )
-}
-
-type CertConfig = { rules: { domain: string; command: string }[]; image: string; defaultImage?: string }
-
-function Certbot() {
-    const { t } = useTranslation()
-    const config = useQuery({ queryKey: ['certbot'], queryFn: () => api<CertConfig>('GET', '/system/certbot') })
-    const [edit, setEdit] = useState<CertConfig | null>(null)
-    const value = edit ?? config.data
-    const save = useAction(() => api('PUT', '/system/certbot', { rules: value!.rules, image: value!.image }), () => setEdit(null))
-    if (!value) return null
-    return (
-        <Card icon="certificate" title={t('Certificate commands (DNS challenge, wildcards)')}>
-            <p className="text-sm opacity-60">{t('Override the certbot command for a domain and its subdomains. ${domainName} and ${subdomain} are replaced.')}</p>
-            <Rows items={value.rules} onChange={(rules) => setEdit({ ...value, rules })} blank={{ domain: '*', command: '' }} add={t('Add rule')}
-                render={(r, patch) => (
-                    <>
-                        <Input className="sm:max-w-48" value={r.domain} onChange={(e) => patch({ domain: e.target.value })} />
-                        <Input value={r.command} placeholder="certbot certonly --dns-… -d ${domainName} --cert-name ${domainName}" onChange={(e) => patch({ command: e.target.value })} />
-                    </>
-                )} />
-            <Field label={t('Certbot image (for DNS plugins)')}>
-                <Input value={value.image} placeholder={value.defaultImage} onChange={(e) => setEdit({ ...value, image: e.target.value })} />
-            </Field>
-            {edit && <Button icon="floppy-disk" onClick={() => save.run()}>{t('Save')}</Button>}
-            <Status action={save} />
         </Card>
     )
 }
