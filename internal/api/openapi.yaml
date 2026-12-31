@@ -11,6 +11,9 @@ paths:
   /api/v1/apps/{name}/dynamic-domains: { get: { summary: "Domains the app lists, and their certificates", responses: { "200": { description: OK, content: { application/json: { schema: { $ref: "#/components/schemas/DynamicStatus" } } } } } } }
   /api/v1/apps/{name}/dynamic-domains/fetch: { post: { summary: "Fetch the app's domain list now", responses: { "200": { description: OK, content: { application/json: { schema: { $ref: "#/components/schemas/DynamicStatus" } } } } } } }
   /api/v1/health: { get: { summary: Liveness and version, responses: { "200": { description: OK } } } }
+  /api/v1/setup: { get: { summary: "First-time setup state {needed, url}; no login", responses: { "200": { description: OK } } } }
+  /api/v1/setup/domains: { post: { summary: "Set {code, rootDomain, dashboardDomain, email}, get a certificate and close the setup port; no login", responses: { "200": { description: "{url}" } } } }
+  /api/v1/setup/password: { post: { summary: "Set the first password {code, password}; HTTPS only, no login", responses: { "200": { description: "{token}" } } } }
   /api/v1/auth/login: { post: { summary: "Log in with {password, otp}", responses: { "200": { description: "{token} or {otpRequired: true}" } } } }
   /api/v1/auth/logout: { post: { summary: End this session, responses: { "200": { description: OK } } } }
   /api/v1/auth/password: { post: { summary: "Change password {oldPassword, newPassword}; ends other sessions", responses: { "200": { description: "{token}" } } } }

@@ -146,12 +146,14 @@ type CleanupSchedule struct {
 
 // Settings is the single global configuration record.
 type Settings struct {
-	RootDomain      string          `json:"rootDomain"`
-	DashboardDomain string          `json:"dashboardDomain"`
-	DashboardSSL    bool            `json:"dashboardSsl"`
-	Email           string          `json:"email"`
-	ACMEStaging     bool            `json:"acmeStaging"`
-	PasswordHash    string          `json:"passwordHash"`
+	RootDomain      string `json:"rootDomain"`
+	DashboardDomain string `json:"dashboardDomain"`
+	DashboardSSL    bool   `json:"dashboardSsl"`
+	Email           string `json:"email"`
+	ACMEStaging     bool   `json:"acmeStaging"`
+	PasswordHash    string `json:"passwordHash"`
+	// SetupCodeHash guards the first-time setup, until there is a password.
+	SetupCodeHash   string          `json:"setupCodeHash,omitempty"`
 	OTPSecretEnc    string          `json:"otpSecretEnc"`
 	OTPPendingEnc   string          `json:"otpPendingEnc"`
 	OTPLastStep     int64           `json:"otpLastStep"`

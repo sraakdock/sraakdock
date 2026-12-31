@@ -30,6 +30,7 @@ const usage = `usage: sraakdock <command>
 
   install         set up this server (run inside the sraakdock image)
   serve           run the server
+  setup-link      print a new link for an unfinished first-time setup
   reset-password  set a new admin password and end all sessions
   reset-otp       turn two-factor login off
   version`
@@ -45,6 +46,8 @@ func main() {
 		err = serve()
 	case "install":
 		err = install(os.Args[2:])
+	case "setup-link":
+		err = setupLink()
 	case "reset-password":
 		err = resetPassword()
 	case "reset-otp":
@@ -82,36 +85,30 @@ func open() (*config.Config, *store.Store, error) {
 
 // bootstrap is what the installer leaves for the first start.
 type bootstrap struct {
-	RootDomain      string `json:"rootDomain"`
-	DashboardDomain string `json:"dashboardDomain"`
-	Email           string `json:"email"`
-	ACMEStaging     bool   `json:"acmeStaging"`
-	SSL             bool   `json:"ssl"`
-	PasswordHash    string `json:"passwordHash"`
+	ACMEStaging   bool   `json:"acmeStaging"`
+	SetupCodeHash string `json:"setupCodeHash"`
 }
 
-func applyBootstrap(cfg *config.Config, st *store.Store) (*bootstrap, error) {
+func applyBootstrap(cfg *config.Config, st *store.Store) error {
 	raw, err := os.ReadFile(cfg.Data("bootstrap.json"))
 	if errors.Is(err, os.ErrNotExist) {
-		return nil, nil
+		return nil
 	}
 	if err != nil {
-		return nil, err
+		return err
 	}
 	var b bootstrap
 	if err := json.Unmarshal(raw, &b); err != nil {
-		return nil, err
+		return err
 	}
 	err = st.UpdateSettings(func(s *model.Settings) error {
-		s.PasswordHash = b.PasswordHash
-		s.RootDomain, s.DashboardDomain = b.RootDomain, b.DashboardDomain
-		s.Email, s.ACMEStaging = b.Email, b.ACMEStaging
+		s.ACMEStaging, s.SetupCodeHash = b.ACMEStaging, b.SetupCodeHash
 		return nil
 	})
 	if err != nil {
-		return nil, err
+		return err
 	}
-	return &b, os.Remove(cfg.Data("bootstrap.json"))
+	return os.Remove(cfg.Data("bootstrap.json"))
 }
 
 func serve() error {
@@ -133,8 +130,7 @@ func serve() error {
 	if err != nil {
 		return err
 	}
-	boot, err := applyBootstrap(cfg, st)
-	if err != nil {
+	if err := applyBootstrap(cfg, st); err != nil {
 		return err
 	}
 
@@ -164,13 +160,6 @@ func serve() error {
 	if err := c.Start(ctx); err != nil {
 		return fmt.Errorf("starting: %w", err)
 	}
-	if boot != nil && boot.SSL && boot.DashboardDomain != "" {
-		go func() {
-			if err := c.EnableDashboardSSL(ctx, boot.Email); err != nil {
-				log.Error("enabling HTTPS; retry from Settings", "error", err)
-			}
-		}()
-	}
 	go func() {
 		<-ctx.Done()
 		shut, cancel := context.WithTimeout(context.Background(), 10*time.Second)
@@ -184,6 +173,31 @@ func serve() error {
 	return nil
 }
 
+// setupLink replaces the setup code, for when the installer's link is lost.
+func setupLink() error {
+	_, st, err := open()
+	if err != nil {
+		return err
+	}
+	defer st.Close()
+	code := secure.Token(16)
+	base := "http://<server-ip>:3000"
+	err = st.UpdateSettings(func(s *model.Settings) error {
+		if s.PasswordHash != "" {
+			return errors.New("setup is complete; use reset-password instead")
+		}
+		if s.DashboardSSL {
+			base = "https://" + s.DashboardDomain
+		}
+		s.SetupCodeHash = secure.Hash(code)
+		return nil
+	})
+	if err == nil {
+		fmt.Println(base + "/#setup=" + code)
+	}
+	return err
+}
+
 func resetPassword() error {
 	_, st, err := open()
 	if err != nil {
@@ -195,7 +209,7 @@ func resetPassword() error {
 	if err != nil {
 		return err
 	}
-	if err := st.UpdateSettings(func(s *model.Settings) error { s.PasswordHash = hash; return nil }); err != nil {
+	if err := st.UpdateSettings(func(s *model.Settings) error { s.PasswordHash, s.SetupCodeHash = hash, ""; return nil }); err != nil {
 		return err
 	}
 	if err := st.DeleteAllSessions(); err != nil {

@@ -2,7 +2,7 @@ import { useQuery } from '@tanstack/react-query'
 import { useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import { api, type App, type Node } from '../../api'
-import { Button, Card, Check, Field, Pill, Status, useAction, Input, Select, TextArea, Icon } from '../../ui'
+import { Button, Card, Check, Field, Pill, Status, useAction, Input, Select, TextArea, Icon, CopyButton } from '../../ui'
 import type { Draft } from '../AppPage'
 import DynamicDomains from './DynamicDomains'
 
@@ -143,16 +143,5 @@ function DnsRecord({ domain }: { domain: string }) {
             </dl>
             <p className="text-xs opacity-60">{t('Some providers want only the part of the name before your domain, such as www, or @ for the domain itself.')}</p>
         </div>
-    )
-}
-
-function CopyButton({ value, label }: { value: string; label: string }) {
-    // Remembers what was copied, so the tick goes away when the value changes.
-    const [copied, setCopied] = useState('')
-    return (
-        <button type="button" className="btn btn-ghost btn-sm btn-square" aria-label={label} title={label} disabled={!value}
-            onClick={() => navigator.clipboard.writeText(value).then(() => setCopied(value))}>
-            <Icon name={value && copied === value ? 'check' : 'copy'} className="text-base" />
-        </button>
     )
 }

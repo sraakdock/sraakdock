@@ -105,6 +105,15 @@ func (c *Core) Start(ctx context.Context) error {
 	if err := c.writeDockerAuth(); err != nil {
 		return err
 	}
+	// Once the dashboard has HTTPS, its plain HTTP port must not stay open.
+	// This also restarts sraakdock, if setup was interrupted before doing so.
+	if s, err := c.settings(); err != nil {
+		return err
+	} else if s.DashboardSSL {
+		if err := c.closeSetupPort(ctx); err != nil {
+			c.Log.Error("closing the setup port", "error", err)
+		}
+	}
 	if err := c.ensureInfrastructure(ctx); err != nil {
 		return err
 	}

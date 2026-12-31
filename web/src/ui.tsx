@@ -1,6 +1,6 @@
 // React components over daisyUI classes.
 import { useMutation } from '@tanstack/react-query'
-import { useEffect, useLayoutEffect, useRef, type ButtonHTMLAttributes, InputHTMLAttributes, ReactNode, SelectHTMLAttributes, TextareaHTMLAttributes } from 'react'
+import { useState, useEffect, useLayoutEffect, useRef, type ButtonHTMLAttributes, InputHTMLAttributes, ReactNode, SelectHTMLAttributes, TextareaHTMLAttributes } from 'react'
 import { useTranslation } from 'react-i18next'
 
 /** A Phosphor icon; decorative, so the text next to it carries the meaning. */
@@ -192,5 +192,16 @@ export function Modal({ title, icon, onClose, children }: { title: ReactNode; ic
             </div>
             <form method="dialog" className="modal-backdrop"><button aria-label={t('Close')} /></form>
         </dialog>
+    )
+}
+
+export function CopyButton({ value, label }: { value: string; label: string }) {
+    // Remembers what was copied, so the tick goes away when the value changes.
+    const [copied, setCopied] = useState('')
+    return (
+        <button type="button" className="btn btn-ghost btn-sm btn-square" aria-label={label} title={label} disabled={!value}
+            onClick={() => navigator.clipboard.writeText(value).then(() => setCopied(value))}>
+            <Icon name={value && copied === value ? 'check' : 'copy'} className="text-base" />
+        </button>
     )
 }

@@ -153,6 +153,23 @@ func (s *Server) routes() []route {
 			return ok(c.DisconnectGitHub())
 		}},
 
+		{"GET /api/v1/setup", public, func(http.ResponseWriter, *http.Request) (any, error) {
+			return c.SetupState()
+		}},
+		{"POST /api/v1/setup/domains", public, func(w http.ResponseWriter, r *http.Request) (any, error) {
+			q, err := decode[struct {
+				Code            string `json:"code"`
+				RootDomain      string `json:"rootDomain"`
+				DashboardDomain string `json:"dashboardDomain"`
+				Email           string `json:"email"`
+			}](w, r)
+			if err != nil {
+				return nil, err
+			}
+			url, err := c.SetupDomains(r.Context(), q.Code, q.RootDomain, q.DashboardDomain, q.Email)
+			return map[string]string{"url": url}, err
+		}},
+		{"POST /api/v1/setup/password", public, s.setupPassword},
 		{"POST /api/v1/auth/logout", sessionAuth, func(_ http.ResponseWriter, r *http.Request) (any, error) {
 			return ok(c.Store.DeleteSession(secure.Hash(bearer(r))))
 		}},
@@ -489,6 +506,30 @@ func (s *Server) saveRegistry(w http.ResponseWriter, r *http.Request) (any, erro
 		return nil, err
 	}
 	return regView(reg), nil
+}
+
+// setupPassword sets the first password and logs in. nginx says how the
+// request arrived; the password is only accepted over HTTPS.
+func (s *Server) setupPassword(w http.ResponseWriter, r *http.Request) (any, error) {
+	q, err := decode[struct {
+		Code     string `json:"code"`
+		Password string `json:"password"`
+	}](w, r)
+	if err != nil {
+		return nil, err
+	}
+	if r.Header.Get("X-Forwarded-Proto") != "https" {
+		return nil, core.Invalid("set the password on the HTTPS dashboard")
+	}
+	if err := s.core.SetupPassword(q.Code, q.Password); err != nil {
+		return nil, err
+	}
+	token, err := s.newSession()
+	if err != nil {
+		return nil, err
+	}
+	s.core.Log.Info("setup complete", "ip", clientIP(r))
+	return map[string]string{"token": token}, nil
 }
 
 func (s *Server) changePassword(w http.ResponseWriter, r *http.Request) (any, error) {

@@ -12,6 +12,7 @@ import AppPage from './pages/AppPage'
 import Apps from './pages/Apps'
 import Cluster from './pages/Cluster'
 import Login from './pages/Login'
+import Setup, { type SetupState } from './pages/Setup'
 import SystemPage from './pages/System'
 import { Alert, Button, Icon } from './ui'
 
@@ -104,8 +105,17 @@ function Shell() {
 
 function Root() {
     const token = useSyncExternalStore(subscribe, getToken)
-    useEffect(() => { if (!token) client.clear() }, [token])
-    return token ? <Shell /> : <Login />
+    // Forget what was fetched when a session ends. This runs as the cleanup, so
+    // it cannot throw away what the signed-out pages have started to fetch.
+    useEffect(() => () => { if (token) client.clear() }, [token])
+    return token ? <Shell /> : <Welcome />
+}
+
+// Without a session: the first-time setup on a new server, else the login.
+function Welcome() {
+    const setup = useQuery({ queryKey: ['setup'], queryFn: () => api<SetupState>('GET', '/setup') })
+    if (setup.isPending) return null
+    return setup.data?.needed ? <Setup state={setup.data} /> : <Login />
 }
 
 createRoot(document.getElementById('root')!).render(

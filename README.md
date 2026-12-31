@@ -7,8 +7,8 @@ CapRover, written in Go with a React dashboard.
 
 ## Install
 
-You need a Linux server with Docker (with buildx), ports 80 and 443 open,
-and a domain with `A` records for both `example.com` and `*.example.com`
+You need a Linux server with Docker (with buildx) and ports 80, 443 and 3000
+open, and a domain with `A` records for both `example.com` and `*.example.com`
 pointing at **that one server**.
 
 ```sh
@@ -16,15 +16,22 @@ git clone https://github.com/sraakdock/sraakdock && cd sraakdock
 docker build -t sraakdock:0.1.0 .
 docker run --rm --network host \
   -v /var/run/docker.sock:/var/run/docker.sock -v /sraakdock:/sraakdock \
-  sraakdock:0.1.0 install --root-domain example.com --email you@example.com
+  sraakdock:0.1.0 install
 ```
 
-The installer prints the admin password. The dashboard is at
-`https://dock.example.com` (change it with `--dashboard-domain`). Without
-`--root-domain` it is served unencrypted on port 3000 until you set a domain.
+The installer prints a setup link such as `http://SERVER-IP:3000/#setup=CODE`.
 
-Other flags: `--acme-staging`, `--no-ssl`, `--admin-port`, `--http-port`,
-`--https-port`, `--ip`, `--password-file`.
+1. Open it and enter your domains. sraakdock checks that they reach the server,
+   gets a certificate and restarts without port 3000.
+2. You are moved to the dashboard over HTTPS, where you set the admin password.
+
+The code in the link stops anyone else from claiming the server. If you lose it:
+
+```sh
+docker exec $(docker ps -qf name=sraakdock.1) sraakdock setup-link
+```
+
+Flags: `--setup-port`, `--http-port`, `--https-port`, `--ip`, `--acme-staging`.
 
 ## Use
 

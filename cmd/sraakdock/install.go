@@ -9,7 +9,7 @@ import (
 	"net"
 	"net/netip"
 	"os"
-	"strings"
+	"strconv"
 
 	"github.com/moby/moby/api/types/mount"
 	"github.com/moby/moby/api/types/swarm"
@@ -32,14 +32,9 @@ func outboundIP() (string, error) {
 func install(args []string) error {
 	f := flagSet("install")
 	image := f.String("image", "sraakdock:"+config.Version, "image the server runs from")
-	root := f.String("root-domain", "", "apps are served at <app>.<root-domain>")
-	dash := f.String("dashboard-domain", "", "dashboard address (default dock.<root-domain>)")
-	email := f.String("email", "", "contact address for Let's Encrypt")
 	staging := f.Bool("acme-staging", false, "use Let's Encrypt's test certificates")
-	noSSL := f.Bool("no-ssl", false, "do not request a certificate for the dashboard")
 	ip := f.String("ip", "", "address other swarm nodes reach this server at")
-	adminPort := f.Int("admin-port", -1, "publish the dashboard on this port; 0 disables (default 3000 without --root-domain)")
-	passwordFile := f.String("password-file", "", "read the admin password from this file instead of generating one")
+	setupPort := f.Int("setup-port", config.ControlPort, "port of the first-time setup page")
 	httpPort := f.Int("http-port", 0, "public HTTP port (default 80)")
 	httpsPort := f.Int("https-port", 0, "public HTTPS port (default 443)")
 	if err := f.Parse(args); err != nil {
@@ -134,30 +129,8 @@ func install(args []string) error {
 		}
 	}
 
-	password, generated := "", false
-	if *passwordFile != "" {
-		b, err := os.ReadFile(*passwordFile)
-		if err != nil {
-			return err
-		}
-		password = strings.TrimSpace(string(b))
-	} else {
-		password, generated = secure.Token(12), true
-	}
-	if len(password) < 8 || len(password) > secure.MaxPassword {
-		return errors.New("the password must be 8 to 72 characters")
-	}
-	hash, err := secure.HashPassword(password)
-	if err != nil {
-		return err
-	}
-	boot := bootstrap{
-		RootDomain: strings.ToLower(*root), DashboardDomain: strings.ToLower(*dash), Email: *email,
-		ACMEStaging: *staging, SSL: !*noSSL && *root != "", PasswordHash: hash,
-	}
-	if boot.RootDomain != "" && boot.DashboardDomain == "" {
-		boot.DashboardDomain = "dock." + boot.RootDomain
-	}
+	code := secure.Token(16)
+	boot := bootstrap{ACMEStaging: *staging, SetupCodeHash: secure.Hash(code)}
 	b, err := json.Marshal(boot)
 	if err != nil {
 		return err
@@ -166,12 +139,6 @@ func install(args []string) error {
 		return err
 	}
 
-	if *adminPort < 0 {
-		*adminPort = 0
-		if *root == "" {
-			*adminPort = config.ControlPort
-		}
-	}
 	one := uint64(1)
 	spec := swarm.ServiceSpec{
 		Annotations: swarm.Annotations{Name: config.ControlService},
@@ -196,29 +163,22 @@ func install(args []string) error {
 		// Only one instance may use the database at a time.
 		UpdateConfig: &swarm.UpdateConfig{Order: swarm.UpdateOrderStopFirst},
 	}
-	if *adminPort > 0 {
-		spec.EndpointSpec = &swarm.EndpointSpec{Ports: []swarm.PortConfig{{
-			Protocol: "tcp", TargetPort: config.ControlPort, PublishedPort: uint32(*adminPort),
-			PublishMode: swarm.PortConfigPublishModeHost,
-		}}}
-	}
+	// Published only until the dashboard has a domain and HTTPS.
+	spec.EndpointSpec = &swarm.EndpointSpec{Ports: []swarm.PortConfig{{
+		Protocol: "tcp", TargetPort: config.ControlPort, PublishedPort: uint32(*setupPort),
+		PublishMode: swarm.PortConfigPublishModeHost,
+	}}}
 	if err := d.Apply(ctx, spec, ""); err != nil {
 		return err
 	}
 
-	fmt.Println("\nsraakdock is starting.")
-	switch {
-	case boot.SSL:
-		fmt.Printf("Dashboard: https://%s (the certificate takes about a minute)\n", boot.DashboardDomain)
-	case boot.DashboardDomain != "":
-		fmt.Printf("Dashboard: http://%s\n", boot.DashboardDomain)
+	// Behind NAT the address found here is private; the public one is needed.
+	host := *ip
+	if addr, err := netip.ParseAddr(host); err == nil && addr.IsPrivate() {
+		host = "<public-ip>"
 	}
-	if *adminPort > 0 {
-		fmt.Printf("Dashboard: http://%s:%d (unencrypted)\n", *ip, *adminPort)
-	}
-	if generated {
-		fmt.Println("Admin password:", password)
-	}
+	fmt.Println("\nsraakdock is starting. Finish the setup in a browser:")
+	fmt.Printf("\n  http://%s/#setup=%s\n\n", net.JoinHostPort(host, strconv.Itoa(*setupPort)), code)
 	fmt.Println("Logs: docker service logs -f", config.ControlService)
 	return nil
 }
