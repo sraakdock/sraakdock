@@ -1,0 +1,140 @@
+import { useQuery } from '@tanstack/react-query'
+import { useState } from 'react'
+import { useTranslation } from 'react-i18next'
+import { api, type App, type Build } from '../../api'
+import { Button, Card, Check, Field, Pill, Status, useAction } from '../../ui'
+import type { Draft } from '../AppPage'
+
+export default function Deploy({ app, draft }: { app: App; draft: Draft }) {
+    const { t } = useTranslation()
+    const [method, setMethod] = useState(app.git ? 'git' : 'archive')
+    const [content, setContent] = useState('')
+    const [file, setFile] = useState<File | null>(null)
+    const [open, setOpen] = useState<number | null>(null)
+    const builds = useQuery({ queryKey: ['builds', app.name], queryFn: () => api<Build[]>('GET', `/apps/${app.name}/builds`), refetchInterval: 3000 })
+    const deploy = useAction(async () => {
+        let body: unknown = { type: method, content: method === 'git' ? '' : content }
+        if (method === 'archive') {
+            const form = new FormData()
+            form.append('file', file!)
+            body = form
+        }
+        const build = await api<Build>('POST', `/apps/${app.name}/deploy`, body)
+        setOpen(build.version)
+    })
+    const rollback = useAction((version: number) => api('POST', `/apps/${app.name}/rollback`, { version }))
+
+    const methods = [['archive', t('Upload tarball')], ['git', t('Git repository')], ['image', t('Docker image')], ['dockerfile', 'Dockerfile'], ['definition', 'captain-definition']]
+    const placeholders: Record<string, string> = {
+        dockerfile: 'FROM nginx:alpine',
+        definition: '{ "schemaVersion": 2, "dockerfileLines": ["FROM nginx:alpine"] }',
+    }
+    const ready = method === 'archive' ? !!file : method === 'git' ? !!app.git : !!content.trim()
+
+    return (
+        <>
+            <Card title={t('Deploy')}>
+                <div className="flex flex-wrap gap-2">
+                    {methods.map(([id, label]) => (
+                        <Button key={id} kind={method === id ? 'primary' : 'secondary'} onClick={() => { setMethod(id); setContent('') }}>{label}</Button>
+                    ))}
+                </div>
+                {method === 'archive' && (
+                    <Field label={t('A .tar or .tar.gz with a Dockerfile or captain-definition')}>
+                        <input type="file" accept=".tar,.gz,.tgz" onChange={(e) => setFile(e.target.files?.[0] ?? null)} />
+                    </Field>
+                )}
+                {method === 'image' && <input value={content} onChange={(e) => setContent(e.target.value)} placeholder="nginx:alpine" />}
+                {(method === 'dockerfile' || method === 'definition') && (
+                    <textarea rows={8} value={content} onChange={(e) => setContent(e.target.value)} placeholder={placeholders[method]} />
+                )}
+                {method === 'git' && <GitForm app={app} draft={draft} />}
+                <Button disabled={!ready || deploy.busy} onClick={() => deploy.run()}>{method === 'git' ? t('Build now') : t('Deploy')}</Button>
+                <Status action={deploy} />
+            </Card>
+
+            <Card title={t('Versions')}>
+                <table>
+                    <thead><tr><th>{t('Version')}</th><th>{t('Status')}</th><th>{t('Source')}</th><th>{t('Created')}</th><th></th></tr></thead>
+                    <tbody>
+                        {builds.data?.map((b) => (
+                            <tr key={b.id}>
+                                <td>v{b.version} {b.version === app.deployedVersion && <Pill value={t('deployed')} />}</td>
+                                <td><Pill value={b.status} /></td>
+                                <td>{b.sourceType} <span className="text-xs text-slate-500">{b.gitHash.slice(0, 8)}</span></td>
+                                <td>{new Date(b.createdAt).toLocaleString()}</td>
+                                <td className="text-right">
+                                    <Button kind="ghost" onClick={() => setOpen(open === b.version ? null : b.version)}>{t('Log')}</Button>
+                                    {b.status === 'success' && b.version !== app.deployedVersion && (
+                                        <Button kind="secondary" disabled={rollback.busy} onClick={() => rollback.run(b.version)}>{t('Roll back')}</Button>
+                                    )}
+                                </td>
+                            </tr>
+                        ))}
+                    </tbody>
+                </table>
+                <Status action={rollback} />
+                {open !== null && <BuildLog app={app.name} version={open} />}
+            </Card>
+
+            <Token app={app} />
+        </>
+    )
+}
+
+function BuildLog({ app, version }: { app: string; version: number }) {
+    const log = useQuery({
+        queryKey: ['build', app, version],
+        queryFn: () => api<{ build: Build; log: string }>('GET', `/apps/${app}/builds/${version}`),
+        refetchInterval: (q) => (['queued', 'building'].includes(q.state.data?.build.status ?? 'queued') ? 1500 : false),
+    })
+    return <pre>{log.data?.log || '…'}</pre>
+}
+
+function GitForm({ app, draft }: { app: App; draft: Draft }) {
+    const { t } = useTranslation()
+    const git = draft.value.git ?? { repo: '', branch: 'main', user: '', password: '', sshKey: '' }
+    const set = (patch: Partial<typeof git>) => draft.set({ git: { ...git, ...patch } })
+    const webhook = app.git && `${location.origin}/api/v1/webhooks/${app.name}?token=${app.git.webhookToken}`
+    return (
+        <div className="space-y-3">
+            <div className="grid gap-3 sm:grid-cols-2">
+                <Field label={t('Repository URL')} hint="https://… / git@host:owner/repo.git">
+                    <input value={git.repo} onChange={(e) => set({ repo: e.target.value })} />
+                </Field>
+                <Field label={t('Branch')}><input value={git.branch} onChange={(e) => set({ branch: e.target.value })} /></Field>
+                <Field label={t('User name (HTTPS)')}><input value={git.user} onChange={(e) => set({ user: e.target.value })} /></Field>
+                <Field label={t('Password or access token (HTTPS)')}>
+                    <input type="password" autoComplete="new-password" value={git.password} placeholder={app.git?.hasPassword ? t('saved') : ''}
+                        onChange={(e) => set({ password: e.target.value })} />
+                </Field>
+            </div>
+            <Field label={t('SSH private key')}>
+                <textarea rows={3} value={git.sshKey} placeholder={app.git?.hasSshKey ? t('saved') : ''} onChange={(e) => set({ sshKey: e.target.value })} />
+            </Field>
+            {webhook && (
+                <Field label={t('Push webhook')} hint={t('Add this URL to your repository to deploy on every push.')}>
+                    <input readOnly value={webhook} onFocus={(e) => e.target.select()} />
+                </Field>
+            )}
+        </div>
+    )
+}
+
+function Token({ app }: { app: App }) {
+    const { t } = useTranslation()
+    const toggle = useAction((enabled: boolean) => api('PUT', `/apps/${app.name}/token`, { enabled }))
+    return (
+        <Card title={t('Deploy token')}>
+            <p className="text-sm text-slate-500">{t('Lets CI deploy this app without the admin password.')}</p>
+            <Check label={t('Enabled')} checked={!!app.deployToken} disabled={toggle.busy} onChange={(v) => toggle.run(v)} />
+            {app.deployToken && (
+                <>
+                    <input readOnly value={app.deployToken} onFocus={(e) => e.target.select()} />
+                    <pre>{`tar czf app.tgz . && curl -H "X-Sraakdock-App-Token: ${app.deployToken}" \\\n  -F file=@app.tgz ${location.origin}/api/v1/apps/${app.name}/deploy`}</pre>
+                </>
+            )}
+            <Status action={toggle} />
+        </Card>
+    )
+}

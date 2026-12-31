@@ -1,0 +1,91 @@
+import { useQuery } from '@tanstack/react-query'
+import { useTranslation } from 'react-i18next'
+import { api, type App, type Node } from '../../api'
+import { Card, Check, Field, Rows } from '../../ui'
+import type { Draft } from '../AppPage'
+import { projectPaths, useProjects } from '../Apps'
+
+export default function Config({ app, draft }: { app: App; draft: Draft }) {
+    const { t } = useTranslation()
+    const { value: v, set } = draft
+    const nodes = useQuery({ queryKey: ['nodes'], queryFn: () => api<Node[]>('GET', '/nodes') })
+    const projects = useProjects()
+    return (
+        <>
+            <Card title={t('General')}>
+                <Field label={t('Description')}><input value={v.description} onChange={(e) => set({ description: e.target.value })} /></Field>
+                <div className="grid gap-3 sm:grid-cols-2">
+                    <Field label={t('Project')}>
+                        <select value={v.projectId} onChange={(e) => set({ projectId: e.target.value })}>
+                            <option value="">{t('No project')}</option>
+                            {projectPaths(projects.data ?? []).map((p) => <option key={p.id} value={p.id}>{p.label}</option>)}
+                        </select>
+                    </Field>
+                    <Field label={t('Tags')} hint={t('Separated by spaces')}>
+                        <input defaultValue={v.tags.join(' ')} onBlur={(e) => {
+                            const tags = e.target.value.split(/\s+/).filter(Boolean)
+                            if (tags.join(' ') !== v.tags.join(' ')) set({ tags })
+                        }} />
+                    </Field>
+                    <Field label={t('Instances')}>
+                        <input type="number" min={0} max={app.persistent ? 1 : 100} value={v.instanceCount} onChange={(e) => set({ instanceCount: Number(e.target.value) })} />
+                    </Field>
+                    <Field label={t('Server')}>
+                        <select value={v.nodeId} onChange={(e) => set({ nodeId: e.target.value })}>
+                            {!app.persistent && <option value="">{t('Any server')}</option>}
+                            {nodes.data?.map((n) => <option key={n.id} value={n.id}>{n.hostname}</option>)}
+                        </select>
+                    </Field>
+                </div>
+                <Check label={t('Internal only (not reachable over HTTP)')} checked={v.notExposed} onChange={(notExposed) => set({ notExposed })} />
+            </Card>
+
+            <Card title={t('Environment variables')}>
+                <Rows items={v.envVars} onChange={(envVars) => set({ envVars })} blank={{ key: '', value: '' }} add={t('Add variable')}
+                    render={(e, patch) => (
+                        <>
+                            <input placeholder="KEY" value={e.key} onChange={(x) => patch({ key: x.target.value })} />
+                            <input placeholder={t('value')} value={e.value} onChange={(x) => patch({ value: x.target.value })} />
+                        </>
+                    )} />
+            </Card>
+
+            <Card title={t('Persistent volumes')}>
+                {!app.persistent ? (
+                    <p className="text-sm text-slate-500">{t('Volumes are available for apps created with persistent data.')}</p>
+                ) : (
+                    <Rows items={v.volumes} onChange={(volumes) => set({ volumes })} blank={{ containerPath: '', volumeName: '', hostPath: '' }} add={t('Add volume')}
+                        render={(m, patch) => (
+                            <>
+                                <input placeholder={t('Path in container')} value={m.containerPath} onChange={(x) => patch({ containerPath: x.target.value })} />
+                                <input placeholder={t('Volume name')} value={m.volumeName ?? ''} onChange={(x) => patch({ volumeName: x.target.value })} />
+                                <input placeholder={t('or host path')} value={m.hostPath ?? ''} onChange={(x) => patch({ hostPath: x.target.value })} />
+                            </>
+                        )} />
+                )}
+            </Card>
+
+            <Card title={t('Port mapping')}>
+                <Rows items={v.ports} onChange={(ports) => set({ ports })} blank={{ containerPort: 0, hostPort: 0, protocol: 'tcp', publishMode: 'ingress' }} add={t('Add port')}
+                    render={(p, patch) => (
+                        <>
+                            <input type="number" placeholder={t('Server port')} value={p.hostPort || ''} onChange={(x) => patch({ hostPort: Number(x.target.value) })} />
+                            <input type="number" placeholder={t('Container port')} value={p.containerPort || ''} onChange={(x) => patch({ containerPort: Number(x.target.value) })} />
+                            <select value={p.protocol} onChange={(x) => patch({ protocol: x.target.value })}><option>tcp</option><option>udp</option></select>
+                            <select value={p.publishMode} onChange={(x) => patch({ publishMode: x.target.value })}><option>ingress</option><option>host</option></select>
+                        </>
+                    )} />
+            </Card>
+
+            <Card title={t('Advanced')}>
+                <Field label={t('Service override (YAML)')} hint={t('Merged into the Docker service spec, for example resource limits or capabilities.')}>
+                    <textarea rows={6} value={v.serviceOverride} onChange={(e) => set({ serviceOverride: e.target.value })}
+                        placeholder={'TaskTemplate:\n  Resources:\n    Limits:\n      MemoryBytes: 268435456'} />
+                </Field>
+                <Field label={t('captain-definition path')}>
+                    <input value={v.definitionPath} placeholder="./captain-definition" onChange={(e) => set({ definitionPath: e.target.value })} />
+                </Field>
+            </Card>
+        </>
+    )
+}
