@@ -130,8 +130,7 @@ def site(text):
 
 
 KEYS = ["projectId", "description", "tags", "instanceCount", "notExposed", "containerHttpPort", "forceSsl", "websocket",
-        "nodeId", "envVars", "volumes", "ports", "redirectDomain", "redirectCode", "nginxTemplate", "serviceOverride",
-        "definitionPath"]
+        "nodeId", "envVars", "volumes", "ports", "redirectDomain", "redirectCode", "nginxTemplate", "serviceOverride"]
 
 
 def update(app, expect=200, **changes):
@@ -203,13 +202,8 @@ def stage_apps():
         api("POST", "/apps/web/rollback", {"version": 2})
         page(url("web"), "version-two")
 
-    def definition():
-        deploy("web", "definition", json.dumps({"schemaVersion": 2, "dockerfileLines": site("from-definition").splitlines()}))
-        page(url("web"), "from-definition")
-
     def archive():
-        v = upload("web", {"captain-definition": '{"schemaVersion":2,"dockerfilePath":"./docker/Dockerfile"}',
-                           "docker/Dockerfile": "FROM nginx:1.29-alpine\nCOPY index.html /usr/share/nginx/html/\n",
+        v = upload("web", {"Dockerfile": "FROM nginx:1.29-alpine\nCOPY index.html /usr/share/nginx/html/\n",
                            "index.html": "from-tarball"})
         wait_build("web", v)
         page(url("web"), "from-tarball")
@@ -275,7 +269,6 @@ def stage_apps():
 
     check("deploy an image", image)
     check("deploy a Dockerfile and roll back", dockerfile_and_rollback)
-    check("deploy a captain-definition", definition)
     check("deploy a tarball", archive)
     check("a failed build keeps the old version", failed_build)
     check("env vars, build args, instances, logs", env_logs_runtime)

@@ -47,7 +47,7 @@ paths:
   /api/v1/apps/{name}/ssl: { post: { summary: "Issue a certificate {domain}; empty is the app subdomain", responses: { "200": { description: OK } } } }
   /api/v1/apps/{name}/token: { put: { summary: "Enable or disable the deploy token {enabled}", responses: { "200": { description: "{token}" } } } }
   /api/v1/apps/{name}/deploy:
-    post: { summary: "Queue a build: JSON {type: image|dockerfile|definition|git, content} or a multipart tar(.gz) in field `file`", responses: { "200": { description: OK, content: { application/json: { schema: { $ref: "#/components/schemas/Build" } } } } } }
+    post: { summary: "Queue a build: JSON {type: image|dockerfile|git, content} or a multipart tar(.gz) in field `file`", responses: { "200": { description: OK, content: { application/json: { schema: { $ref: "#/components/schemas/Build" } } } } } }
   /api/v1/apps/{name}/builds: { get: { summary: Build history, responses: { "200": { description: OK, content: { application/json: { schema: { type: array, items: { $ref: "#/components/schemas/Build" } } } } } } } }
   /api/v1/apps/{name}/builds/{version}: { get: { summary: A build and its log, responses: { "200": { description: "{build, log}" } } } }
   /api/v1/apps/{name}/rollback: { post: { summary: "Redeploy {version}", responses: { "200": { description: OK } } } }
@@ -85,7 +85,7 @@ components:
     Domain: { type: object, required: [domain, ssl], properties: { domain: { type: string }, ssl: { type: boolean } } }
     AppConfig:
       type: object
-      required: [projectId, description, tags, instanceCount, notExposed, containerHttpPort, forceSsl, websocket, nodeId, envVars, volumes, ports, redirectDomain, redirectCode, nginxTemplate, serviceOverride, definitionPath]
+      required: [projectId, description, tags, instanceCount, notExposed, containerHttpPort, forceSsl, websocket, nodeId, envVars, volumes, ports, redirectDomain, redirectCode, nginxTemplate, serviceOverride]
       properties:
         projectId: { type: string }
         description: { type: string }
@@ -103,7 +103,6 @@ components:
         redirectCode: { type: integer }
         nginxTemplate: { type: string }
         serviceOverride: { type: string }
-        definitionPath: { type: string }
     AppUpdate:
       allOf:
         - { $ref: "#/components/schemas/AppConfig" }

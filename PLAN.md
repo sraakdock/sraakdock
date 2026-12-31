@@ -7,7 +7,7 @@ A Docker Swarm PaaS modelled on CapRover, written in Go with its own API and das
 - **Fresh installs only.** No CapRover data format, API or CLI compatibility.
 - **Nothing calls home.**
 - **CapRover is the behaviour reference**, not the code structure. Each milestone starts by reading the matching CapRover module.
-- **`captain-definition` files are still accepted** (`dockerfilePath`, `dockerfileLines`, `imageName`), so existing projects deploy unchanged. `templateId` is deferred with language presets.
+- **`captain-definition` is not supported.** Uploads and git repositories are built from the `Dockerfile` at their root (changed after the base version)
 - **Attribution.** CapRover is Apache-2.0; we keep a `NOTICE` for anything derived from it (nginx templates, certbot handling).
 
 ## Architecture
@@ -70,7 +70,7 @@ Each one includes its API, its dashboard screens and its tests, and ends with so
 | M0 | Skeleton | Go module, SQLite and migrations, config, dashboard shell with light/dark and i18n, CI | The binary serves an empty dashboard |
 | M1 | Install and sign in | Bootstrap of Swarm, network, nginx (1); login, back-off, password change (2); 2FA (32) | A fresh server installs with one command and you can log in |
 | M2 | Apps | Create, configure, rename, delete (3, 4); projects and tags (16); deploy from image | An image deployed from the dashboard is reachable on its subdomain over HTTP |
-| M3 | Builds | Dockerfile, captain-definition, tarball (5); queue, logs, versions, rollback (6); app logs and health (9) | Upload a project, watch it build, roll it back |
+| M3 | Builds | Dockerfile, tarball (5); queue, logs, versions, rollback (6); app logs and health (9) | Upload a project, watch it build, roll it back |
 | M4 | Domains and HTTPS | Root domain, Let's Encrypt, renewal (7); custom domains, force HTTPS, WebSocket (8); basic auth (17); redirects (18); nginx templates (19); DNS challenge and wildcards (22) | Real certificates issued on a test domain |
 | M5 | Delivery | Git webhooks (11); deploy tokens (12); external registries (24); service override (20) | A `git push` redeploys a private repo |
 | M6 | Cluster | Self-hosted registry (25); add and list nodes over SSH (23) | An app runs replicas on two servers |

@@ -1,5 +1,5 @@
 {
-  "A .tar or .tar.gz with a Dockerfile or captain-definition": "A .tar or .tar.gz with a Dockerfile or captain-definition",
+  "A .tar or .tar.gz with a Dockerfile": "A .tar or .tar.gz with a Dockerfile",
   "Access key": "Access key",
   "Account": "Account",
   "Add a server": "Add a server",
@@ -226,7 +226,6 @@
   "You have unsaved changes.": "You have unsaved changes.",
   "apps": "apps",
   "building": "building",
-  "captain-definition path": "captain-definition path",
   "cores": "cores",
   "free": "free",
   "instances": "instances",

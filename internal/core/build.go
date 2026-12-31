@@ -5,7 +5,6 @@ import (
 	"bufio"
 	"compress/gzip"
 	"context"
-	"encoding/json"
 	"errors"
 	"fmt"
 	"io"
@@ -52,7 +51,7 @@ func (c *Core) Deploy(app string, src model.Source) (*model.Build, error) {
 		if !imageRe.MatchString(src.Content) {
 			return nil, Invalid("invalid image name")
 		}
-	case model.SourceFile, model.SourceDef:
+	case model.SourceFile:
 		if strings.TrimSpace(src.Content) == "" {
 			return nil, Invalid("nothing to build")
 		}
@@ -203,44 +202,23 @@ func (c *Core) build(ctx context.Context, b *model.Build, log buildLog) error {
 		return err
 	}
 
-	var def *definition
 	switch src.Type {
 	case model.SourceFile:
 		err = os.WriteFile(filepath.Join(work, "Dockerfile"), []byte(src.Content), 0o644)
-	case model.SourceDef:
-		def, err = parseDefinition([]byte(src.Content))
 	case model.SourceArchive:
 		log.Printf("Extracting the archive...")
 		err = extractArchive(c.Cfg.Data("uploads", filepath.Base(src.Content)), work)
 	case model.SourceGit:
 		log.Printf("Cloning %s (%s)...", redactURL(a.Git.Repo), a.Git.Branch)
 		b.GitHash, err = c.clone(ctx, a.Git, work, dir, log)
+	default:
+		err = Invalid("unknown source type %q", src.Type)
 	}
 	if err != nil {
 		return err
 	}
-	if src.Type == model.SourceArchive || src.Type == model.SourceGit {
-		if def, err = readDefinition(work, a.DefinitionPath); err != nil {
-			return err
-		}
-	}
 
-	dockerfile := "Dockerfile"
-	if def != nil {
-		if def.ImageName != "" {
-			return c.pullImage(ctx, b, def.ImageName, log)
-		}
-		if len(def.DockerfileLines) > 0 {
-			dockerfile = "Dockerfile.sraakdock"
-			content := strings.Join(def.DockerfileLines, "\n") + "\n"
-			if err := os.WriteFile(filepath.Join(work, dockerfile), []byte(content), 0o644); err != nil {
-				return err
-			}
-		} else if def.DockerfilePath != "" {
-			dockerfile = def.DockerfilePath
-		}
-	}
-	full, err := within(work, dockerfile)
+	full, err := within(work, "Dockerfile")
 	if err != nil {
 		return err
 	}
@@ -282,37 +260,6 @@ func (c *Core) pullImage(ctx context.Context, b *model.Build, image string, log 
 	return nil
 }
 
-type definition struct {
-	SchemaVersion   int      `json:"schemaVersion"`
-	DockerfilePath  string   `json:"dockerfilePath"`
-	DockerfileLines []string `json:"dockerfileLines"`
-	ImageName       string   `json:"imageName"`
-	TemplateID      string   `json:"templateId"`
-}
-
-func parseDefinition(b []byte) (*definition, error) {
-	var d definition
-	if err := json.Unmarshal(b, &d); err != nil {
-		return nil, Invalid("captain-definition is not valid JSON: %v", err)
-	}
-	if d.SchemaVersion != 2 {
-		return nil, Invalid("captain-definition needs schemaVersion 2")
-	}
-	if d.TemplateID != "" {
-		return nil, Invalid("templateId is not supported; use a Dockerfile")
-	}
-	n := 0
-	for _, set := range []bool{d.DockerfilePath != "", len(d.DockerfileLines) > 0, d.ImageName != ""} {
-		if set {
-			n++
-		}
-	}
-	if n != 1 {
-		return nil, Invalid("captain-definition needs exactly one of dockerfilePath, dockerfileLines or imageName")
-	}
-	return &d, nil
-}
-
 // within resolves rel inside dir, refusing paths and symlinks that leave it.
 func within(dir, rel string) (string, error) {
 	rel = filepath.Clean(rel)
@@ -331,26 +278,6 @@ func within(dir, rel string) (string, error) {
 		return "", Invalid("%s points outside the project", rel)
 	}
 	return full, nil
-}
-
-// readDefinition returns nil when a plain Dockerfile should be used.
-func readDefinition(dir, path string) (*definition, error) {
-	explicit := path != ""
-	if !explicit {
-		path = "captain-definition"
-	}
-	full, err := within(dir, path)
-	if err != nil {
-		if explicit {
-			return nil, err
-		}
-		return nil, nil
-	}
-	b, err := os.ReadFile(full)
-	if err != nil {
-		return nil, err
-	}
-	return parseDefinition(b)
 }
 
 const maxExtracted = 4 << 30

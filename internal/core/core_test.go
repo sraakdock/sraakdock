@@ -79,18 +79,6 @@ func TestWithin(t *testing.T) {
 	}
 }
 
-func TestDefinition(t *testing.T) {
-	if _, err := parseDefinition([]byte(`{"schemaVersion":2,"imageName":"nginx"}`)); err != nil {
-		t.Fatal(err)
-	}
-	for _, bad := range []string{`{}`, `{"schemaVersion":2}`, `{"schemaVersion":2,"templateId":"node/8"}`,
-		`{"schemaVersion":2,"imageName":"a","dockerfilePath":"b"}`} {
-		if _, err := parseDefinition([]byte(bad)); err == nil {
-			t.Errorf("%s was accepted", bad)
-		}
-	}
-}
-
 func TestValidRepo(t *testing.T) {
 	for _, ok := range []string{"https://github.com/a/b.git", "git@github.com:a/b.git", "ssh://git@host:22/a.git"} {
 		if err := validRepo(ok, "main"); err != nil {

@@ -26,12 +26,8 @@ export default function Deploy({ app, draft }: { app: App; draft: Draft }) {
 
     const methods = [
         ['archive', t('Upload tarball'), 'upload-simple'], ['git', t('Git repository'), 'git-branch'], ['image', t('Docker image'), 'package'],
-        ['dockerfile', 'Dockerfile', 'file-code'], ['definition', 'captain-definition', 'brackets-curly'],
+        ['dockerfile', 'Dockerfile', 'file-code'],
     ]
-    const placeholders: Record<string, string> = {
-        dockerfile: 'FROM nginx:alpine',
-        definition: '{ "schemaVersion": 2, "dockerfileLines": ["FROM nginx:alpine"] }',
-    }
     const ready = method === 'archive' ? !!file : method === 'git' ? !!app.git : !!content.trim()
 
     return (
@@ -43,13 +39,13 @@ export default function Deploy({ app, draft }: { app: App; draft: Draft }) {
                     ))}
                 </div>
                 {method === 'archive' && (
-                    <Field label={t('A .tar or .tar.gz with a Dockerfile or captain-definition')}>
+                    <Field label={t('A .tar or .tar.gz with a Dockerfile')}>
                         <Input type="file" accept=".tar,.gz,.tgz" onChange={(e) => setFile(e.target.files?.[0] ?? null)} />
                     </Field>
                 )}
                 {method === 'image' && <Input value={content} onChange={(e) => setContent(e.target.value)} placeholder="nginx:alpine" />}
-                {(method === 'dockerfile' || method === 'definition') && (
-                    <TextArea rows={8} value={content} onChange={(e) => setContent(e.target.value)} placeholder={placeholders[method]} />
+                {method === 'dockerfile' && (
+                    <TextArea rows={8} value={content} onChange={(e) => setContent(e.target.value)} placeholder="FROM nginx:alpine" />
                 )}
                 {method === 'git' && <GitForm app={app} draft={draft} />}
                 <Button icon="rocket-launch" disabled={!ready || deploy.busy} onClick={() => deploy.run()}>{method === 'git' ? t('Build now') : t('Deploy')}</Button>

@@ -116,7 +116,6 @@ type AppUpdate struct {
 	RedirectCode      int              `json:"redirectCode"`
 	NginxTemplate     string           `json:"nginxTemplate"`
 	ServiceOverride   string           `json:"serviceOverride"`
-	DefinitionPath    string           `json:"definitionPath"`
 	BasicAuth         *struct {
 		User     string `json:"user"`
 		Password string `json:"password"` // empty keeps the current password
@@ -228,7 +227,7 @@ func (c *Core) UpdateApp(ctx context.Context, name string, u AppUpdate) (*model.
 	a.ForceSSL, a.Websocket, a.NodeID = u.ForceSSL, u.Websocket, u.NodeID
 	a.EnvVars, a.Volumes, a.Ports = nonNil(u.EnvVars), nonNil(u.Volumes), nonNil(u.Ports)
 	a.RedirectDomain, a.RedirectCode = u.RedirectDomain, u.RedirectCode
-	a.NginxTemplate, a.ServiceOverride, a.DefinitionPath = u.NginxTemplate, u.ServiceOverride, u.DefinitionPath
+	a.NginxTemplate, a.ServiceOverride = u.NginxTemplate, u.ServiceOverride
 	if a.Persistent && a.NodeID == "" {
 		a.NodeID = c.NodeID
 	}

@@ -63,7 +63,6 @@ type App struct {
 	BasicAuth         *BasicAuth `json:"basicAuth,omitempty"`
 	NginxTemplate     string     `json:"nginxTemplate"`
 	ServiceOverride   string     `json:"serviceOverride"`
-	DefinitionPath    string     `json:"definitionPath"`
 	DeployToken       string     `json:"deployToken"`
 	Git               *GitRepo   `json:"git,omitempty"`
 	DeployedVersion   int        `json:"deployedVersion"`
@@ -84,13 +83,12 @@ const (
 	BuildFailed   = "failed"
 	SourceImage   = "image"
 	SourceFile    = "dockerfile"
-	SourceDef     = "definition"
 	SourceArchive = "archive"
 	SourceGit     = "git"
 )
 
-// Source says what to build. Content holds an image name, a Dockerfile, a
-// captain-definition or the path of an uploaded archive, depending on Type.
+// Source says what to build. Content holds an image name, a Dockerfile or the
+// path of an uploaded archive, depending on Type.
 type Source struct {
 	Type    string `json:"type"`
 	Content string `json:"content,omitempty"`

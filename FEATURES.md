@@ -13,7 +13,7 @@ Decision column: **core** = included unless you strike it, everything else recor
 | 2 | Login and sessions | Single admin password, JWT token and cookie, back-off after failed logins, password change | core |
 | 3 | App management | Create, list, update, rename, delete (single and bulk), description, instance count, stateful apps, not-exposed (internal) apps | core |
 | 4 | App configuration | Env vars, volumes and bind mounts, port mapping (TCP/UDP, ingress/host), container HTTP port, node placement | core |
-| 5 | Deploy: image, Dockerfile, captain-definition | Image name, pasted Dockerfile or captain-definition, uploaded tarball | core |
+| 5 | Deploy: image, Dockerfile, tarball (captain-definition removed) | Image name, pasted Dockerfile, uploaded tarball | core |
 | 6 | Builds, versions, rollback | Build queue, BuildKit, build logs, version history, redeploy an old version, git SHA env var | core |
 | 7 | Root domain and HTTPS | Change root domain, Let's Encrypt for dashboard and apps, force HTTPS, automatic renewal, orphaned cert cleanup | core |
 | 8 | Per-app routing | App subdomain, custom domains with SSL, force HTTPS, WebSocket toggle | core |

@@ -29,8 +29,8 @@ Other flags: `--acme-staging`, `--no-ssl`, `--admin-port`, `--http-port`,
 ## Use
 
 - **Deploy:** upload a `.tar.gz`, connect a git repository, name an image, or
-  paste a Dockerfile. A `captain-definition` (`schemaVersion: 2`) is honoured;
-  otherwise the `Dockerfile` is used.
+  paste a Dockerfile. Uploads and repositories are built from the `Dockerfile`
+  at their root.
 - **From CI:** enable the app's deploy token, then
   `curl -H "X-Sraakdock-App-Token: $TOKEN" -F file=@app.tgz https://dock.example.com/api/v1/apps/APP/deploy`
 - **More servers:** on the Cluster page, enable the self-hosted registry (or add

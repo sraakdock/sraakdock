@@ -17,7 +17,6 @@ function toDraft(a: App): AppUpdate {
         notExposed: a.notExposed, containerHttpPort: a.containerHttpPort, forceSsl: a.forceSsl, websocket: a.websocket,
         nodeId: a.nodeId, envVars: a.envVars, volumes: a.volumes, ports: a.ports, redirectDomain: a.redirectDomain,
         redirectCode: a.redirectCode, nginxTemplate: a.nginxTemplate, serviceOverride: a.serviceOverride,
-        definitionPath: a.definitionPath,
         basicAuth: a.basicAuth ? { user: a.basicAuth.user, password: '' } : null,
         git: a.git ? { repo: a.git.repo, branch: a.git.branch, user: a.git.user, password: '', sshKey: '' } : null,
     }
@@ -72,9 +71,9 @@ function Editor({ app }: { app: App }) {
             {tab === 'danger' && <Danger app={app} />}
             {(dirty || save.error) && (
                 <div className="sticky bottom-20 z-10 sm:bottom-3 space-y-2 rounded-box border border-primary bg-base-100 p-3 shadow-xl">
-                    <div className="flex items-center justify-between gap-2">
+                    <div className="flex flex-wrap items-center justify-between gap-2">
                         <span className="text-sm">{t('You have unsaved changes.')}</span>
-                        <span className="flex gap-2">
+                        <span className="flex w-full gap-2 *:flex-1 sm:w-auto sm:*:flex-none">
                             <Button icon="arrow-counter-clockwise" kind="secondary" onClick={() => setDirty(false)}>{t('Discard')}</Button>
                             <Button icon="floppy-disk" disabled={save.busy} onClick={() => save.run()}>{t('Save and apply')}</Button>
                         </span>

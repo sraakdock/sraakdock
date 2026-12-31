@@ -1003,7 +1003,7 @@ export interface paths {
         };
         get?: never;
         put?: never;
-        /** Queue a build: JSON {type: image|dockerfile|definition|git, content} or a multipart tar(.gz) in field `file` */
+        /** Queue a build: JSON {type: image|dockerfile|git, content} or a multipart tar(.gz) in field `file` */
         post: {
             parameters: {
                 query?: never;
@@ -1739,7 +1739,6 @@ export interface components {
             redirectCode: number;
             nginxTemplate: string;
             serviceOverride: string;
-            definitionPath: string;
         };
         AppUpdate: components["schemas"]["AppConfig"] & {
             basicAuth: null | {

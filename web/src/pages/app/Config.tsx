@@ -82,9 +82,6 @@ export default function Config({ app, draft }: { app: App; draft: Draft }) {
                     <TextArea rows={6} value={v.serviceOverride} onChange={(e) => set({ serviceOverride: e.target.value })}
                         placeholder={'TaskTemplate:\n  Resources:\n    Limits:\n      MemoryBytes: 268435456'} />
                 </Field>
-                <Field label={t('captain-definition path')}>
-                    <Input value={v.definitionPath} placeholder="./captain-definition" onChange={(e) => set({ definitionPath: e.target.value })} />
-                </Field>
             </Card>
         </>
     )
