@@ -50,8 +50,8 @@ export default function DynamicDomains({ app, draft }: { app: App; draft: Draft 
                             <tbody>
                                 {s.domains.map((d) => (
                                     <tr key={d.domain}>
-                                        <td><a target="_blank" rel="noreferrer" href={`${d.ssl ? 'https' : 'http'}://${d.domain}`} className="flex items-center gap-2"><Icon name="globe" className="opacity-60" />{d.domain}</a></td>
                                         <td><Pill value={d.ssl ? 'HTTPS' : t('pending')} /></td>
+                                        <td><a target="_blank" rel="noreferrer" href={`${d.ssl ? 'https' : 'http'}://${d.domain}`} className="flex items-center gap-2"><Icon name="globe" className="opacity-60" />{d.domain}</a></td>
                                         <td className="text-xs opacity-60">{d.error}</td>
                                     </tr>
                                 ))}

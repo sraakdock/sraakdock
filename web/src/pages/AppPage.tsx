@@ -1,7 +1,7 @@
 import { useQuery } from '@tanstack/react-query'
 import { useState } from 'react'
 import { useTranslation } from 'react-i18next'
-import { Link, useNavigate, useParams } from 'react-router-dom'
+import { Link, useNavigate, useParams, useSearchParams } from 'react-router-dom'
 import { api, type App, type AppUpdate } from '../api'
 import { Alert, Button, Card, Check, Modal, Status, useAction, Input, Icon } from '../ui'
 import Config from './app/Config'
@@ -32,7 +32,8 @@ export default function AppPage() {
 
 function Editor({ app }: { app: App }) {
     const { t } = useTranslation()
-    const [tab, setTab] = useState('monitor')
+    // The tab is in the address, so reloading or sharing the link keeps it.
+    const [params, setParams] = useSearchParams()
     const [draft, setDraft] = useState(() => toDraft(app))
     const [dirty, setDirty] = useState(false)
     const value = dirty ? draft : toDraft(app)
@@ -41,10 +42,14 @@ function Editor({ app }: { app: App }) {
         await api('PUT', `/apps/${app.name}`, value)
         setDirty(false)
     })
+    // [id, name, name under the icon on a phone, icon]
     const tabs = [
-        ['monitor', t('Logs and status'), 'pulse'], ['http', t('HTTP'), 'globe'], ['config', t('Configuration'), 'sliders-horizontal'], ['deploy', t('Deployment'), 'rocket-launch'],
-        ['danger', t('Danger zone'), 'warning-octagon'],
+        ['monitor', t('Logs and status'), t('Logs'), 'pulse'], ['http', t('HTTP'), t('HTTP'), 'globe'],
+        ['config', t('Configuration'), t('Config'), 'sliders-horizontal'], ['deploy', t('Deployment'), t('Deploy'), 'rocket-launch'],
+        ['danger', t('Danger zone'), t('Danger'), 'warning-octagon'],
     ]
+    const tab = tabs.find(([id]) => id === params.get('tab'))?.[0] ?? 'monitor'
+    const setTab = (id: string) => setParams(id === 'monitor' ? {} : { tab: id }, { replace: true })
 
     return (
         <>
@@ -55,12 +60,13 @@ function Editor({ app }: { app: App }) {
                         href={`${app.subdomainSsl ? 'https' : 'http'}://${app.defaultDomain}`}>{app.defaultDomain}</a>
                 )}
             </div>
-            <div role="tablist" className="tabs tabs-border overflow-x-auto">
-                {tabs.map(([id, label, icon]) => (
-                    <button key={id} type="button" role="tab" aria-selected={tab === id} onClick={() => setTab(id)}
-                        className={`tab gap-1.5 whitespace-nowrap ${tab === id ? 'tab-active' : ''}`}>
-                        <Icon name={icon} className="text-base" />
-                        {label}
+            <div role="tablist" className="tabs tabs-border grid grid-cols-5 sm:flex">
+                {tabs.map(([id, label, short, icon]) => (
+                    <button key={id} type="button" role="tab" aria-selected={tab === id} aria-label={label} onClick={() => setTab(id)}
+                        className={`tab h-auto flex-col gap-1 px-0 py-2 whitespace-nowrap sm:flex-row sm:gap-1.5 sm:px-3 ${tab === id ? 'tab-active' : ''}`}>
+                        <Icon name={icon} className="text-xl sm:text-base" />
+                        <span className="text-[11px] sm:hidden">{short}</span>
+                        <span className="hidden sm:inline">{label}</span>
                     </button>
                 ))}
             </div>
