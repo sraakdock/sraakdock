@@ -3010,6 +3010,7 @@ export interface components {
             createdAt: string;
             defaultDomain: string;
             building: boolean;
+            queuePosition: number;
             basicAuth: null | {
                 user: string;
             };

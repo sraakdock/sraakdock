@@ -29,7 +29,10 @@ type Actions = {
 
 export default function Apps() {
     const { t } = useTranslation()
-    const apps = useQuery({ queryKey: ['apps'], queryFn: () => api<App[]>('GET', '/apps'), refetchInterval: 5000 })
+    const apps = useQuery({
+        queryKey: ['apps'], queryFn: () => api<App[]>('GET', '/apps'),
+        refetchInterval: (q) => (q.state.data?.some((a) => a.building) ? 2000 : 5000),
+    })
     const projects = useProjects()
     const [filter, setFilter] = useState('')
     const [dialog, setDialog] = useState<Dialog | null>(null)
@@ -83,6 +86,7 @@ export default function Apps() {
             </div>
             {apps.error && <Alert>{apps.error.message}</Alert>}
             <Status action={removeProject} />
+            <BuildQueue apps={all} />
 
             {apps.data?.length === 0 && folders.length === 0 && (
                 <div className="rounded-box border border-dashed border-base-300 p-10 text-center">
@@ -185,6 +189,37 @@ function Folder({ project, projects, apps, searching, actions }: { project: Proj
     )
 }
 
+/** What is building now and what waits for it, across all projects. */
+function BuildQueue({ apps }: { apps: App[] }) {
+    const { t } = useTranslation()
+    const active = apps.filter((a) => a.building).sort((a, b) => a.queuePosition - b.queuePosition)
+    if (!active.length) return null
+    const running = active.filter((a) => !a.queuePosition)
+    const waiting = active.filter((a) => a.queuePosition)
+    return (
+        <section className="space-y-2 rounded-box border border-base-300 bg-base-100 p-3" aria-label={t('Build queue')}>
+            {running.map((a) => (
+                <Link key={a.name} to={`/apps/${a.name}?tab=deploy`} className="block space-y-1.5">
+                    <span className="flex items-center gap-2 text-sm">
+                        <Icon name="gear-six" className="animate-spin text-lg text-warning" />
+                        <span className="truncate font-mono font-bold">{a.name}</span>
+                        <span className="ml-auto opacity-60">{t('building')}</span>
+                    </span>
+                    <progress className="progress progress-warning block w-full" />
+                </Link>
+            ))}
+            {waiting.length > 0 && (
+                <div className="flex flex-wrap items-center gap-1.5 text-xs">
+                    <span className="flex items-center gap-1 opacity-60"><Icon name="clock" />{t('Waiting')} ({waiting.length})</span>
+                    {waiting.map((a, i) => (
+                        <Link key={a.name} to={`/apps/${a.name}?tab=deploy`} className="badge badge-sm badge-outline font-mono">{i + 1}. {a.name}</Link>
+                    ))}
+                </div>
+            )}
+        </section>
+    )
+}
+
 function Grid({ apps, actions }: { apps: App[]; actions: Actions }) {
     return (
         <ul className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
@@ -197,14 +232,17 @@ function AppCard({ app: a, actions }: { app: App; actions: Actions }) {
     const { t } = useTranslation()
     const picking = actions.selected !== undefined
     const picked = actions.selected?.includes(a.name)
-    const [tone, state] = a.building ? ['status-warning animate-pulse', t('building')]
+    const running = a.building && !a.queuePosition
+    const [tone, state] = running ? ['loading loading-spinner loading-xs text-warning', t('building')]
+        : a.building ? ['status-info', t('queued #{{n}}', { n: a.queuePosition })]
         : !a.deployedVersion ? ['status-neutral', t('Not deployed')]
         : a.instanceCount === 0 ? ['status-neutral', t('stopped')]
         : ['status-success', `v${a.deployedVersion}`]
     const { domain, secure, url } = mainAddress(a)
     return (
         // The name's link covers the card; the other controls sit above it.
-        <li className={`relative flex flex-col gap-2 rounded-box border bg-base-100 p-3 transition-colors hover:border-primary ${picked ? 'border-primary bg-primary/10' : 'border-base-300'}`}>
+        <li className={`relative flex flex-col gap-2 overflow-hidden rounded-box border bg-base-100 p-3 transition-colors hover:border-primary ${picked ? 'border-primary bg-primary/10' : running ? 'border-warning' : 'border-base-300'}`}>
+            {running && <progress className="progress progress-warning absolute inset-x-0 top-0 h-1 rounded-none" />}
             <div className="flex items-start gap-2">
                 <span className="grid size-9 shrink-0 place-items-center rounded-field bg-primary/15 text-primary">
                     <Icon name={a.volumes.length ? 'database' : a.notExposed ? 'gear' : 'globe'} className="text-lg" />
@@ -223,7 +261,7 @@ function AppCard({ app: a, actions }: { app: App; actions: Actions }) {
                 <div className="flex flex-wrap gap-1">{a.tags.map((tag) => <span key={tag} className="badge badge-outline badge-xs">{tag}</span>)}</div>
             )}
             <div className="mt-auto flex items-center gap-3 border-t border-base-300 pt-2 text-xs">
-                <span className="flex items-center gap-1.5"><span className={`status ${tone}`} />{state}</span>
+                <span className="flex items-center gap-1.5"><span className={running ? tone : `status ${tone}`} />{state}</span>
                 <span className="flex items-center gap-1 opacity-60" title={t('instances')}><Icon name="stack" />{a.instanceCount}</span>
                 {secure && <span className="opacity-60" title="HTTPS"><Icon name="lock-simple" /></span>}
                 {!a.notExposed && domain && !!a.deployedVersion && !picking && (

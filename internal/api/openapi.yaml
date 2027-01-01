@@ -230,7 +230,7 @@ components:
       allOf:
         - { $ref: "#/components/schemas/AppConfig" }
         - type: object
-          required: [name, subdomainSsl, domains, deployToken, deployedVersion, createdAt, basicAuth, git, defaultDomain, building]
+          required: [name, subdomainSsl, domains, deployToken, deployedVersion, createdAt, basicAuth, git, defaultDomain, building, queuePosition]
           properties:
             name: { type: string }
             subdomainSsl: { type: boolean }
@@ -240,6 +240,7 @@ components:
             createdAt: { type: string }
             defaultDomain: { type: string }
             building: { type: boolean }
+            queuePosition: { type: integer }
             basicAuth: { oneOf: [ { type: "null" }, { type: object, required: [user], properties: { user: { type: string } } } ] }
             git: { oneOf: [ { type: "null" }, { type: object, required: [repo, branch, user, hasPassword, hasSshKey, webhookToken, github], properties: { repo: { type: string }, branch: { type: string }, user: { type: string }, hasPassword: { type: boolean }, hasSshKey: { type: boolean }, webhookToken: { type: string }, github: { type: boolean } } } ] }
     Build: { type: object, required: [id, app, version, status, sourceType, image, gitHash, createdAt], properties: { id: { type: integer }, app: { type: string }, version: { type: integer }, status: { type: string, enum: [queued, building, success, failed] }, sourceType: { type: string }, image: { type: string }, gitHash: { type: string }, createdAt: { type: string }, finishedAt: { type: [string, "null"] } } }

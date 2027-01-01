@@ -35,7 +35,9 @@ type appView struct {
 	BasicAuth     *basicView `json:"basicAuth"`
 	Git           *gitView   `json:"git"`
 	DefaultDomain string     `json:"defaultDomain"`
-	Building      bool       `json:"building"`
+	Building      bool       `json:"building"` // running or queued
+	// QueuePosition is 0 while the app builds, and else its place in the queue.
+	QueuePosition int `json:"queuePosition"`
 }
 
 type basicView struct {
@@ -73,9 +75,20 @@ func (s *Server) view(set model.Settings, a *model.App) (appView, error) {
 	if g := a.Git; g != nil {
 		v.Git = &gitView{g.Repo, g.Branch, g.User, g.PasswordEnc != "", g.SSHKeyEnc != "", g.WebhookToken, g.GitHub}
 	}
-	builds, err := s.core.Store.Builds(a.Name)
-	for _, b := range builds {
-		v.Building = v.Building || b.Status == model.BuildQueued || b.Status == model.BuildRunning
+	active, err := s.core.Store.ActiveBuilds()
+	queued := 0
+	for _, b := range active {
+		if b.Status == model.BuildQueued {
+			queued++
+		}
+		if b.App != a.Name {
+			continue
+		}
+		if b.Status == model.BuildQueued {
+			v.QueuePosition = queued
+		}
+		v.Building = true
+		break
 	}
 	return v, err
 }

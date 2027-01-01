@@ -334,6 +334,24 @@ func (s *Store) NextQueued() (*model.Build, error) {
 	return scanBuild(s.db.QueryRow(`SELECT `+buildCols+` FROM builds WHERE status = ? ORDER BY id LIMIT 1`, model.BuildQueued))
 }
 
+// ActiveBuilds lists the builds running or waiting, in the order they run.
+func (s *Store) ActiveBuilds() ([]*model.Build, error) {
+	rows, err := s.db.Query(`SELECT `+buildCols+` FROM builds WHERE status IN (?, ?) ORDER BY id`, model.BuildRunning, model.BuildQueued)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	var out []*model.Build
+	for rows.Next() {
+		b, err := scanBuild(rows)
+		if err != nil {
+			return nil, err
+		}
+		out = append(out, b)
+	}
+	return out, rows.Err()
+}
+
 func (s *Store) SetBuild(b *model.Build) error {
 	var finished int64
 	if b.FinishedAt != nil {
