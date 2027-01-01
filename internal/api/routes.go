@@ -130,6 +130,9 @@ func (s *Server) routes() []route {
 			return map[string]string{"status": "ok", "version": config.Version}, nil
 		}},
 		{"POST /api/v1/auth/login", public, s.login},
+		{"GET /api/v1/system/update", sessionAuth, func(_ http.ResponseWriter, r *http.Request) (any, error) {
+			return c.CheckUpdate(r.Context())
+		}},
 		{"POST /api/v1/webhooks/{name}", public, s.webhook},
 		{"POST /api/v1/github/webhook", public, s.githubWebhook},
 		{"GET /api/v1/github/callback", public, s.githubCallback},

@@ -13,11 +13,16 @@ pointing at **that one server**.
 
 ```sh
 git clone https://github.com/sraakdock/sraakdock && cd sraakdock
-docker build -t sraakdock:0.1.0 .
+docker pull ghcr.io/sraakdock/sraakdock:latest
+docker tag ghcr.io/sraakdock/sraakdock:latest sraakdock:0.1.0
 docker run --rm --network host \
   -v /var/run/docker.sock:/var/run/docker.sock -v /sraakdock:/sraakdock \
   sraakdock:0.1.0 install
 ```
+
+The image is built for `amd64` and `arm64` from every commit on `main` that
+passes the tests. To build it yourself, replace the `pull` and `tag` lines with
+`docker build -t sraakdock:0.1.0 .`
 
 The installer prints a setup link such as `http://SERVER-IP:3000/#setup=CODE`.
 
@@ -87,9 +92,10 @@ On the main server, as root, in your checkout of this repository:
 ./scripts/upgrade.sh
 ```
 
-It pulls the latest code, builds the image, backs up sraakdock's data to
+It downloads the published image, backs up sraakdock's data to
 `/root/sraakdock-backups` and restarts only sraakdock. Apps and databases keep
-running. To go back to the version before:
+running. Add `--build` to build your checkout instead. **Check for updates** on the
+System page tells you when there is a newer image. To go back to the version before:
 
 ```bash
 ./scripts/rollback.sh

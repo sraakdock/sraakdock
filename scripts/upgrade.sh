@@ -2,11 +2,13 @@
 # Upgrades sraakdock in place. Apps and databases keep running; only the
 # dashboard is briefly unavailable. Run it on the main server, as root.
 #
-#   ./scripts/upgrade.sh            pull the latest code, then upgrade
-#   ./scripts/upgrade.sh --no-pull  upgrade to the code as checked out
+#   ./scripts/upgrade.sh            upgrade to the published image
+#   ./scripts/upgrade.sh --build    build the latest code here instead
+#   --no-pull                       leave this checkout as it is
 set -euo pipefail
 
 IMAGE=sraakdock:0.1.0
+PUBLISHED=${SRAAKDOCK_IMAGE:-ghcr.io/sraakdock/sraakdock:latest}
 PREVIOUS=sraakdock:previous
 DATA=${SRAAKDOCK_DIR:-/sraakdock}
 BACKUPS=${SRAAKDOCK_BACKUPS:-/root/sraakdock-backups}
@@ -18,12 +20,14 @@ image_id() { docker image inspect -f '{{.Id}}' "$1"; }
 
 # Wrapped in a function so that "git pull" cannot change the script mid-run.
 main() {
-    local pull=1 backup old
-    case "${1:-}" in
-        "") ;;
-        --no-pull) pull=0 ;;
-        *) die "usage: $0 [--no-pull]" ;;
-    esac
+    local pull=1 build=0 backup old arg
+    for arg in "$@"; do
+        case "$arg" in
+            --build) build=1 ;;
+            --no-pull) pull=0 ;;
+            *) die "usage: $0 [--build] [--no-pull]" ;;
+        esac
+    done
     cd "$(dirname "$0")/.."
 
     docker service inspect sraakdock >/dev/null 2>&1 ||
@@ -37,8 +41,16 @@ main() {
 
     old=$(image_id "$IMAGE" 2>/dev/null || true)
 
-    step "Building the new image (apps and dashboard keep running)"
-    docker build -t "$IMAGE" .
+    if [ "$build" = 1 ]; then
+        step "Building the new image (apps and dashboard keep running)"
+        docker build -t "$IMAGE" \
+            --build-arg COMMIT="$(git rev-parse HEAD)" \
+            --build-arg COMMIT_DATE="$(TZ=UTC git log -1 --date=format-local:%Y-%m-%dT%H:%M:%SZ --format=%cd)" .
+    else
+        step "Downloading $PUBLISHED (apps and dashboard keep running)"
+        docker pull "$PUBLISHED"
+        docker tag "$PUBLISHED" "$IMAGE"
+    fi
 
     # Only a different image counts as a new version, so that running the
     # upgrade again does not lose the one to roll back to.

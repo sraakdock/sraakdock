@@ -1,10 +1,10 @@
 import { useQuery } from '@tanstack/react-query'
 import { useState } from 'react'
 import { useTranslation } from 'react-i18next'
-import { api, type System } from '../api'
+import { api, type System, type Update } from '../api'
 import GitHubCard from './GitHub'
 import Resources from './Resources'
-import { Button, Card, Check, Field, Pill, Status, useAction, Input, PageTitle } from '../ui'
+import { Alert, Button, Card, Check, CopyButton, Field, Pill, Status, useAction, Input, PageTitle } from '../ui'
 
 export default function SystemPage() {
     const { t } = useTranslation()
@@ -16,6 +16,7 @@ export default function SystemPage() {
             <Resources />
             <Domain system={system.data} />
             <GitHubCard />
+            <Updates />
         </>
     )
 }
@@ -48,6 +49,38 @@ function Domain({ system }: { system: System }) {
                 {system.acmeStaging && <Pill value={t('test certificates')} />}
             </div>
             <Status action={ssl} done={t('Certificate installed.')} />
+        </Card>
+    )
+}
+
+function Updates() {
+    const { t } = useTranslation()
+    // Only asks when the button is pressed.
+    const check = useQuery({ queryKey: ['update'], queryFn: () => api<Update>('GET', '/system/update'), enabled: false, retry: false })
+    const u = check.data
+    const command = './scripts/upgrade.sh'
+    const describe = (r: Update['latest']) => [r.commit.slice(0, 7), r.date && new Date(r.date).toLocaleString()].filter(Boolean).join(' · ')
+    return (
+        <Card icon="arrows-clockwise" title={t('Updates')}>
+            <Button icon="magnifying-glass" kind="secondary" disabled={check.isFetching} onClick={() => check.refetch()}>{t('Check for updates')}</Button>
+            {check.error && <Alert>{check.error.message}</Alert>}
+            {u && !check.isFetching && (
+                <>
+                    <dl className="grid grid-cols-[auto_1fr] gap-x-4 gap-y-1 text-sm">
+                        <dt className="opacity-60">{t('Installed')}</dt><dd className="font-mono">{u.current.commit ? describe(u.current) : t('unknown')}</dd>
+                        <dt className="opacity-60">{t('Latest')}</dt><dd className="font-mono">{describe(u.latest)}</dd>
+                    </dl>
+                    {u.available ? <Alert kind="warning">{t('An update is available.')}</Alert>
+                        : u.current.commit ? <Alert kind="success">{t('You are up to date.')}</Alert>
+                        : <Alert kind="warning">{t('This build does not record its version. Upgrade once to start comparing.')}</Alert>}
+                    {(u.available || !u.current.commit) && (
+                        <div className="flex items-center gap-2">
+                            <code className="rounded-field bg-base-200 px-2 py-1 text-sm">{command}</code>
+                            <CopyButton value={command} label={t('Copy')} />
+                        </div>
+                    )}
+                </>
+            )}
         </Card>
     )
 }

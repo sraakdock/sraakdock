@@ -1058,6 +1058,42 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/system/update": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Compare with the published image */
+        get: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["Update"];
+                    };
+                };
+            };
+        };
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/system/domain": {
         parameters: {
             query?: never;
@@ -2735,6 +2771,15 @@ export interface components {
             hostPort: number;
             protocol?: string;
             publishMode?: string;
+        };
+        Release: {
+            commit: string;
+            date: string;
+        };
+        Update: {
+            current: components["schemas"]["Release"];
+            latest: components["schemas"]["Release"];
+            available: boolean;
         };
         Domain: {
             domain: string;

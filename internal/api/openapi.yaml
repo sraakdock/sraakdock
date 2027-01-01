@@ -43,6 +43,7 @@ paths:
   /api/v1/auth/otp/disable: { post: { summary: "Turn off with {code}", responses: { "200": { description: OK } } } }
   /api/v1/system:
     get: { summary: Server settings, responses: { "200": { description: OK, content: { application/json: { schema: { $ref: "#/components/schemas/System" } } } } } }
+  /api/v1/system/update: { get: { summary: Compare with the published image, responses: { "200": { description: OK, content: { application/json: { schema: { $ref: "#/components/schemas/Update" } } } } } } }
   /api/v1/system/domain: { put: { summary: "Set {rootDomain, dashboardDomain, force}", responses: { "200": { description: OK } } } }
   /api/v1/system/ssl: { post: { summary: "Issue the dashboard certificate {email}", responses: { "200": { description: OK } } } }
   /api/v1/system/nginx:
@@ -165,6 +166,8 @@ components:
     KeyValue: { type: object, required: [key, value], properties: { key: { type: string }, value: { type: string, description: "Always empty in responses for a secret; send empty to keep it" }, secret: { type: boolean } } }
     Volume: { type: object, required: [containerPath], properties: { containerPath: { type: string }, volumeName: { type: string }, hostPath: { type: string }, readOnly: { type: boolean } } }
     Port: { type: object, required: [containerPort, hostPort], properties: { containerPort: { type: integer }, hostPort: { type: integer }, protocol: { type: string }, publishMode: { type: string } } }
+    Release: { type: object, required: [commit, date], properties: { commit: { type: string }, date: { type: string } } }
+    Update: { type: object, required: [current, latest, available], properties: { current: { $ref: "#/components/schemas/Release" }, latest: { $ref: "#/components/schemas/Release" }, available: { type: boolean } } }
     Domain: { type: object, required: [domain, ssl], properties: { domain: { type: string }, ssl: { type: boolean }, dynamic: { type: boolean } } }
     DynamicDomains: { type: object, required: [enabled, path, interval], properties: { enabled: { type: boolean }, path: { type: string }, interval: { type: string, description: "60s, 10m, 1h or 1d" } } }
     DynamicStatus: { type: object, required: [lastFetch, error, domains], properties: { lastFetch: { type: string }, error: { type: string }, domains: { type: array, items: { type: object, required: [domain, ssl, error], properties: { domain: { type: string }, ssl: { type: boolean }, error: { type: string } } } } } }

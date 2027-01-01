@@ -9,6 +9,9 @@ import (
 
 var Version = "0.1.0"
 
+// The commit this binary was built from, set by the image build.
+var Commit, CommitDate string
+
 const (
 	NetworkName     = "sraakdock-net"
 	ControlService  = "sraakdock"
@@ -37,6 +40,9 @@ type Config struct {
 	HTTPSPort     int    `json:"httpsPort"`
 	BuildHistory  int    `json:"buildHistory"`
 	LogLines      int    `json:"logLines"`
+	// Where the update check looks for the published image.
+	UpdateRegistry   string `json:"updateRegistry"`
+	UpdateRepository string `json:"updateRepository"`
 }
 
 func Load(base string) (*Config, error) {
@@ -50,6 +56,9 @@ func Load(base string) (*Config, error) {
 		HTTPSPort:     443,
 		BuildHistory:  50,
 		LogLines:      500,
+
+		UpdateRegistry:   "ghcr.io",
+		UpdateRepository: "sraakdock/sraakdock",
 	}
 	b, err := os.ReadFile(c.Data("config-override.json"))
 	if os.IsNotExist(err) {
