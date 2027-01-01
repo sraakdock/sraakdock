@@ -14,10 +14,11 @@ BACKUPS=${SRAAKDOCK_BACKUPS:-/root/sraakdock-backups}
 die() { echo "error: $*" >&2; exit 1; }
 step() { printf '\n==> %s\n' "$*"; }
 running() { docker ps -q --filter label=com.docker.swarm.service.name=sraakdock; }
+image_id() { docker image inspect -f '{{.Id}}' "$1"; }
 
 # Wrapped in a function so that "git pull" cannot change the script mid-run.
 main() {
-    local pull=1 backup
+    local pull=1 backup old
     case "${1:-}" in
         "") ;;
         --no-pull) pull=0 ;;
@@ -34,11 +35,16 @@ main() {
         git pull --ff-only
     fi
 
-    # Keep the image in use before the build takes over its tag.
-    docker image inspect "$IMAGE" >/dev/null 2>&1 && docker tag "$IMAGE" "$PREVIOUS"
+    old=$(image_id "$IMAGE" 2>/dev/null || true)
 
     step "Building the new image (apps and dashboard keep running)"
     docker build -t "$IMAGE" .
+
+    # Only a different image counts as a new version, so that running the
+    # upgrade again does not lose the one to roll back to.
+    if [ -n "$old" ] && [ "$old" != "$(image_id "$IMAGE")" ]; then
+        docker tag "$old" "$PREVIOUS"
+    fi
 
     step "Backing up $DATA"
     mkdir -p "$BACKUPS"
