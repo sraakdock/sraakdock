@@ -57,11 +57,18 @@ Flags: `--setup-port`, `--http-port`, `--https-port`, `--ip`, `--acme-staging`.
 On the **Databases** tab, press **Create database** and pick PostgreSQL (15 to
 19) or Redis (7 or 8). On a PostgreSQL server you then add databases and users;
 each database belongs to one user, and only that user can connect to it. A
-Redis server has one password. A PostgreSQL server can also run **PgBouncer**,
-reached at `pool-<name>:6432`, with the same databases and users. Give an app the connection string as a secret
-variable. Servers run on the main server and are reachable only from
-apps, not from the internet. Deleting a server deletes its data, and there are
-no backups.
+PostgreSQL server can also run **PgBouncer**, reached at `pool-<name>:6432`,
+with the same databases and users.
+
+In a cluster you choose which server runs each database. A PostgreSQL server can
+have a **read replica** on another one, reached at `replica-<name>:5432`. A Redis
+server can hold several databases, each with its own user, which can select no
+other. Database 0 belongs to the default user, and every database user can read
+it.
+
+Give an app the connection string as a secret variable. Databases are reachable
+only from apps, not from the internet. Deleting a server deletes its data, and
+there are no backups.
 
 ## Operate
 

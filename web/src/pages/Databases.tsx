@@ -2,8 +2,8 @@ import { useQuery } from '@tanstack/react-query'
 import { useState, type FormEvent, type ReactNode } from 'react'
 import { useTranslation } from 'react-i18next'
 import { Link, useNavigate, useParams, useSearchParams } from 'react-router-dom'
-import { api, type Databases } from '../api'
-import { Alert, Button, Card, CopyButton, Field, Icon, Input, Modal, Pill, Select, Status, Terminal, TextArea, useAction } from '../ui'
+import { api, type Databases, type Node } from '../api'
+import { Alert, Button, Card, CopyButton, bytes, Field, Icon, Input, Modal, Pill, Select, Status, Terminal, TextArea, useAction } from '../ui'
 
 import Monitor from './app/Monitor'
 
@@ -21,7 +21,7 @@ function useDatabases() {
         queryKey: ['databases'],
         queryFn: () => api<Databases>('GET', '/databases'),
         // A new server takes a while to start.
-        refetchInterval: (q) => (q.state.data?.servers.some((s) => !s.ready || (s.pooler && !s.poolerReady)) ? 3000 : 30000),
+        refetchInterval: (q) => (q.state.data?.servers.some((s) => !s.ready || (s.pooler && !s.poolerReady) || (s.replica && !s.replica.ready)) ? 3000 : 30000),
     })
 }
 
@@ -59,7 +59,7 @@ export default function DatabasesPage() {
                             <div className="card-body gap-2 p-4">
                                 <h2 className="card-title text-sm"><Icon name="database" className="text-lg text-primary" /><span className="truncate font-mono">{s.name}</span></h2>
                                 <Badges server={s} />
-                                {s.engine === 'postgres' && <p className="text-xs opacity-60">{t('Databases')}: {s.databases.length} · {t('Users')}: {s.users.length}</p>}
+                                <p className="text-xs opacity-60">{t('Databases')}: {s.databases.length}{s.engine === 'postgres' && ` · ${t('Users')}: ${s.users.length}`}</p>
                             </div>
                         </Link>
                     </li>
@@ -70,9 +70,21 @@ export default function DatabasesPage() {
     )
 }
 
+const useNodes = () => useQuery({ queryKey: ['nodes'], queryFn: () => api<Node[]>('GET', '/nodes') }).data ?? []
+const nodeName = (nodes: Node[], id: string) => nodes.find((n) => n.id === id)?.hostname ?? id.slice(0, 12)
+
+function NodeOptions({ nodes }: { nodes: Node[] }) {
+    const { t } = useTranslation()
+    return nodes.map((n) => (
+        <option key={n.id} value={n.id} disabled={n.state !== 'ready'}>{n.hostname} ({n.address}){n.current ? ` · ${t('main')}` : ''}</option>
+    ))
+}
+
 function Badges({ server }: { server: Server }) {
+    const nodes = useNodes()
     return (
         <div className="flex flex-wrap items-center gap-2">
+            {nodes.length > 1 && <span className="badge badge-soft badge-sm gap-1"><Icon name="hard-drives" />{nodeName(nodes, server.nodeId)}</span>}
             <span className="badge badge-soft badge-primary badge-sm">{engines[server.engine].label} {server.version}</span>
             <Pill value={server.ready ? 'ready' : 'starting'} />
         </div>
@@ -109,7 +121,7 @@ function ServerDetails({ server }: { server: Server }) {
     const [params, setParams] = useSearchParams()
     const monitoring = params.get('tab') === 'monitor'
     const tabs = [
-        { id: 'overview', label: server.engine === 'redis' ? t('Connection') : t('Databases'), icon: 'database' },
+        { id: 'overview', label: t('Databases'), icon: 'database' },
         { id: 'monitor', label: t('Logs and status'), icon: 'activity' },
     ]
     const dropUser = useAction((user: string) => api('DELETE', `${path}/users/${user}`))
@@ -145,10 +157,16 @@ function ServerDetails({ server }: { server: Server }) {
             </div>
             {monitoring ? (<>
                 <Monitor path={path} name={server.name} instances={1} />
-                {server.pooler && <PoolerLogs path={path} name={server.name} />}
+                {server.replica && <ServiceLogs url={`${path}/replica/logs`} title={t('Replica logs')} name={`replica-${server.name}`} />}
+                {server.pooler && <ServiceLogs url={`${path}/pooler/logs`} title={t('PgBouncer logs')} name={`pool-${server.name}`} />}
             </>) : (<>
             {passwords.error && <Alert>{passwords.error.message}</Alert>}
-            {server.engine === 'redis' ? <RedisConnection server={server} password={passwords.data?.default} /> : (<>
+            {server.engine === 'redis' ? (<>
+                <RedisDatabases server={server} passwords={passwords.data} onNew={() => setDialog({ kind: 'database' })}
+                    onConnect={(database) => setDialog({ kind: 'connect', database })} onDrop={(database) => setDialog({ kind: 'drop', database })} />
+                <RedisConnection server={server} password={passwords.data?.default} />
+            </>) : (<>
+            <ReplicaCard server={server} />
             <PoolerCard server={server} defaults={data.data!.poolerDefaults} />
             <Section icon="database" title={t('Databases')} action={<Button kind="secondary" icon="plus" disabled={!server.ready} onClick={() => setDialog({ kind: 'database' })}>{t('New database')}</Button>}>
                 {server.databases.length === 0 ? <p className="text-xs opacity-60">{t('None yet.')}</p> : (
@@ -194,7 +212,9 @@ function ServerDetails({ server }: { server: Server }) {
             </>)}
             </>)}
 
-            {dialog?.kind === 'database' && <NewDatabase server={server} onClose={close} />}
+            {dialog?.kind === 'database' && (server.engine === 'redis'
+                ? <NewRedisDatabase path={path} onClose={close} />
+                : <NewDatabase server={server} onClose={close} />)}
             {dialog?.kind === 'user' && <NewUser path={path} onClose={close} />}
             {dialog?.kind === 'connect' && <Connect server={server} database={dialog.database} onClose={close} />}
             {dialog?.kind === 'drop' && (
@@ -213,8 +233,8 @@ function RedisConnection({ server, password }: { server: Server; password?: stri
     const { t } = useTranslation()
     const url = password ? `redis://default:${password}@${server.host}:${engines.redis.port}` : ''
     return (
-        <Card icon="plugs-connected" title={t('Connection')}>
-            <p className="text-sm opacity-60">{t('Add this to an app as a secret variable, such as REDIS_URL.')}</p>
+        <Card icon="plugs-connected" title={t('Default user')}>
+            <p className="text-sm opacity-60">{t('Uses database 0, which every database user can also read. Give each app its own database.')}</p>
             <div className="overflow-x-auto"><table className="table table-sm">
                 <thead><tr><th>{t('User name')}</th><th>{t('Password')}</th><th>{t('Connection string')}</th></tr></thead>
                 <tbody>
@@ -266,7 +286,10 @@ function CreateServer({ engine, versions, onClose }: { engine: Engine; versions:
     const { t } = useTranslation()
     const [name, setName] = useState('')
     const [version, setVersion] = useState(versions[0])
-    const create = useAction(() => api('POST', '/databases', { name, engine, version }), onClose)
+    const nodes = useNodes()
+    // Empty means the main server.
+    const [nodeId, setNodeId] = useState('')
+    const create = useAction(() => api('POST', '/databases', { name, engine, version, nodeId }), onClose)
     return (
         <Modal icon="database" title={`${t('Create database')}: ${engines[engine].label}`} onClose={onClose}>
             <form className="space-y-3" onSubmit={submit(() => create.run())}>
@@ -278,6 +301,11 @@ function CreateServer({ engine, versions, onClose }: { engine: Engine; versions:
                         {versions.map((v) => <option key={v}>{v}</option>)}
                     </Select>
                 </Field>
+                {nodes.length > 1 && (
+                    <Field label={t('Run on')}>
+                        <Select value={nodeId || nodes.find((n) => n.current)?.id} onChange={(e) => setNodeId(e.target.value)}><NodeOptions nodes={nodes} /></Select>
+                    </Field>
+                )}
                 <Button type="submit" icon="plus" className="w-full" disabled={!name || create.busy}>{t('Create')}</Button>
                 <Status action={create} />
             </form>
@@ -296,6 +324,23 @@ function NewUser({ path, onClose }: { path: string; onClose: () => void }) {
                     <Input autoFocus value={name} onChange={(e) => setName(e.target.value)} />
                 </Field>
                 <Button type="submit" icon="user-plus" className="w-full" disabled={!name || create.busy}>{t('Create')}</Button>
+                <Status action={create} />
+            </form>
+        </Modal>
+    )
+}
+
+function NewRedisDatabase({ path, onClose }: { path: string; onClose: () => void }) {
+    const { t } = useTranslation()
+    const [name, setName] = useState('')
+    const create = useAction(() => api('POST', `${path}/databases`, { name }), onClose)
+    return (
+        <Modal icon="database" title={t('New database')} onClose={onClose}>
+            <form className="space-y-3" onSubmit={submit(() => create.run())}>
+                <Field label={t('Name')} hint={t('Lower case letters, digits and _. A user and password are generated.')}>
+                    <Input autoFocus value={name} onChange={(e) => setName(e.target.value)} />
+                </Field>
+                <Button type="submit" icon="plus" className="w-full" disabled={!name || create.busy}>{t('Create')}</Button>
                 <Status action={create} />
             </form>
         </Modal>
@@ -341,12 +386,14 @@ function Connect({ server, database, onClose }: { server: Server; database: stri
     })
     const direct = url.data?.url
     const pooled = server.pooler && direct?.replace(`@${server.host}:5432/`, `@${poolerHost(server)}:${poolerPort}/`)
+    const replica = server.replica && direct?.replace(`@${server.host}:5432/`, `@${server.replica.host}:5432/`)
     return (
         <Modal icon="plugs-connected" title={`${t('Connect')} ${database}`} onClose={onClose}>
-            <p className="text-sm opacity-60">{t('Add this to an app as a secret variable, such as DATABASE_URL.')}</p>
+            <p className="text-sm opacity-60">{server.engine === 'redis' ? t('Add this to an app as a secret variable, such as REDIS_URL.') : t('Add this to an app as a secret variable, such as DATABASE_URL.')}</p>
             {url.error && <Alert>{url.error.message}</Alert>}
             {pooled && <URLBox label={t('Through PgBouncer')} url={pooled} />}
-            {direct && <URLBox label={pooled ? t('Direct') : ''} url={direct} />}
+            {direct && <URLBox label={pooled || replica ? t('Direct') : ''} url={direct} />}
+            {replica && <URLBox label={t('Read-only replica')} url={replica} />}
         </Modal>
     )
 }
@@ -431,13 +478,89 @@ function PoolerSettings({ server, saved, onClose }: { server: Server; saved: Poo
     )
 }
 
-function PoolerLogs({ path, name }: { path: string; name: string }) {
+function ServiceLogs({ url, title, name }: { url: string; title: string; name: string }) {
     const { t } = useTranslation()
-    const logs = useQuery({ queryKey: ['pooler-logs', path], queryFn: () => api<{ logs: string }>('GET', `${path}/pooler/logs`), refetchInterval: 4000 })
+    const logs = useQuery({ queryKey: ['service-logs', url], queryFn: () => api<{ logs: string }>('GET', url), refetchInterval: 4000 })
     return (
-        <Card icon="scroll" title={t('PgBouncer logs')}>
+        <Card icon="scroll" title={title}>
             {logs.error && <Alert>{logs.error.message}</Alert>}
-            <Terminal follow title={`logs pool-${name}`}>{logs.data?.logs || t('No output.')}</Terminal>
+            <Terminal follow title={`logs ${name}`}>{logs.data?.logs || t('No output.')}</Terminal>
+        </Card>
+    )
+}
+
+function ReplicaCard({ server }: { server: Server }) {
+    const { t } = useTranslation()
+    const nodes = useNodes()
+    const [adding, setAdding] = useState(false)
+    const remove = useAction(() => api('DELETE', `/databases/${server.name}/replica`))
+    const r = server.replica
+    const others = nodes.filter((n) => n.id !== server.nodeId)
+    return (
+        <Card icon="copy-simple" title={t('Read replica')} actions={r
+            ? <Button kind="ghost" icon="trash" disabled={remove.busy} onClick={() => confirm(t('Remove the read replica? Apps reading from it will lose their database.')) && remove.run()}>{t('Remove')}</Button>
+            : <Button icon="plus" disabled={!server.ready || others.length === 0} onClick={() => setAdding(true)}>{t('Add replica')}</Button>}>
+            {r ? (
+                <div className="flex flex-wrap items-center gap-2">
+                    <Pill value={r.ready ? 'ready' : 'starting'} />
+                    <span className="badge badge-soft badge-sm gap-1"><Icon name="hard-drives" />{nodeName(nodes, r.nodeId)}</span>
+                    <span className="flex items-center gap-1 font-mono text-xs opacity-70">
+                        {r.host}:{engines.postgres.port}<CopyButton value={r.host} label={`${t('Copy')} ${t('Host')}`} />
+                    </span>
+                    {r.ready && <span className="text-xs opacity-60">{t('behind by')} {bytes(r.lag)}</span>}
+                </div>
+            ) : (
+                <p className="text-sm opacity-60">
+                    {others.length > 0 ? t('A read-only copy on another server that follows this one.') : t('Add a second server on the Cluster page to use a replica.')}
+                </p>
+            )}
+            <Status action={remove} />
+            {adding && <AddReplica server={server} nodes={others} onClose={() => setAdding(false)} />}
+        </Card>
+    )
+}
+
+function AddReplica({ server, nodes, onClose }: { server: Server; nodes: Node[]; onClose: () => void }) {
+    const { t } = useTranslation()
+    const [nodeId, setNodeId] = useState(nodes.find((n) => n.state === 'ready')?.id ?? '')
+    const add = useAction(() => api('POST', `/databases/${server.name}/replica`, { nodeId }), onClose)
+    return (
+        <Modal icon="copy-simple" title={t('Add replica')} onClose={onClose}>
+            <form className="space-y-3" onSubmit={submit(() => add.run())}>
+                <Field label={t('Run on')}>
+                    <Select value={nodeId} onChange={(e) => setNodeId(e.target.value)}><NodeOptions nodes={nodes} /></Select>
+                </Field>
+                <Button type="submit" icon="plus" className="w-full" disabled={!nodeId || add.busy}>{t('Add replica')}</Button>
+                <Status action={add} />
+            </form>
+        </Modal>
+    )
+}
+
+function RedisDatabases({ server, passwords, onNew, onConnect, onDrop }: {
+    server: Server; passwords?: Record<string, string>; onNew: () => void; onConnect: (d: string) => void; onDrop: (d: string) => void
+}) {
+    const { t } = useTranslation()
+    return (
+        <Card icon="database" title={t('Databases')} actions={<Button kind="secondary" icon="plus" disabled={!server.ready} onClick={onNew}>{t('New database')}</Button>}>
+            {server.databases.length === 0 ? <p className="text-xs opacity-60">{t('None yet.')}</p> : (
+                <div className="overflow-x-auto"><table className="table table-sm">
+                    <thead><tr><th>{t('Database')}</th><th>{t('Number')}</th><th>{t('Password')}</th><th /></tr></thead>
+                    <tbody>
+                        {server.databases.map((d) => (
+                            <tr key={d.name}>
+                                <td><Copyable value={d.name} label={t('Database')} /></td>
+                                <td className="font-mono">{d.number}</td>
+                                <td><Password value={passwords?.[d.owner]} user={d.owner} /></td>
+                                <td className="text-right">
+                                    <Button kind="ghost" icon="plugs-connected" onClick={() => onConnect(d.name)}>{t('Connect')}</Button>
+                                    <Button kind="ghost" icon="trash" aria-label={`${t('Delete')} ${d.name}`} disabled={!server.ready} onClick={() => onDrop(d.name)} />
+                                </td>
+                            </tr>
+                        ))}
+                    </tbody>
+                </table></div>
+            )}
         </Card>
     )
 }

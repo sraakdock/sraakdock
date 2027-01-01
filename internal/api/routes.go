@@ -184,11 +184,28 @@ func (s *Server) routes() []route {
 				Name    string `json:"name"`
 				Engine  string `json:"engine"`
 				Version string `json:"version"`
+				NodeID  string `json:"nodeId"`
 			}](w, r)
 			if err != nil {
 				return nil, err
 			}
-			return ok(c.CreateDatabaseServer(r.Context(), q.Name, q.Engine, q.Version))
+			return ok(c.CreateDatabaseServer(r.Context(), q.Name, q.Engine, q.Version, q.NodeID))
+		}},
+		{"POST /api/v1/databases/{server}/replica", sessionAuth, func(w http.ResponseWriter, r *http.Request) (any, error) {
+			q, err := decode[struct {
+				NodeID string `json:"nodeId"`
+			}](w, r)
+			if err != nil {
+				return nil, err
+			}
+			return ok(c.AddReplica(r.Context(), r.PathValue("server"), q.NodeID))
+		}},
+		{"DELETE /api/v1/databases/{server}/replica", sessionAuth, func(_ http.ResponseWriter, r *http.Request) (any, error) {
+			return ok(c.RemoveReplica(r.Context(), r.PathValue("server")))
+		}},
+		{"GET /api/v1/databases/{server}/replica/logs", sessionAuth, func(_ http.ResponseWriter, r *http.Request) (any, error) {
+			logs, err := c.ReplicaLogs(r.Context(), r.PathValue("server"))
+			return map[string]string{"logs": logs}, err
 		}},
 		{"DELETE /api/v1/databases/{server}", sessionAuth, func(_ http.ResponseWriter, r *http.Request) (any, error) {
 			return ok(c.DeleteDatabaseServer(r.Context(), r.PathValue("server")))
@@ -615,6 +632,17 @@ type databaseServerView struct {
 	Pooler    *model.Pooler    `json:"pooler"`
 	// PoolerReady is whether PgBouncer accepts connections.
 	PoolerReady bool `json:"poolerReady"`
+	// NodeID is the server it runs on.
+	NodeID  string       `json:"nodeId"`
+	Replica *replicaView `json:"replica"`
+}
+
+type replicaView struct {
+	NodeID string `json:"nodeId"`
+	Host   string `json:"host"`
+	Ready  bool   `json:"ready"`
+	// Lag is how many bytes of changes it has yet to apply.
+	Lag int64 `json:"lag"`
 }
 
 // databases lists the servers without any password.
@@ -627,6 +655,17 @@ func (s *Server) databases(_ http.ResponseWriter, r *http.Request) (any, error) 
 	for _, d := range servers {
 		v := databaseServerView{Name: d.Name, Engine: core.DatabaseEngine(d), Version: d.Version, Host: core.DatabaseHost(d.Name),
 			Ready: s.core.DatabaseReady(r.Context(), d), Databases: d.Databases, Users: []string{}}
+		if v.NodeID = d.NodeID; v.NodeID == "" {
+			v.NodeID = s.core.NodeID
+		}
+		if d.Replica != nil {
+			rv := &replicaView{NodeID: d.Replica.NodeID, Host: core.ReplicaHost(d.Name)}
+			if rv.NodeID == "" {
+				rv.NodeID = s.core.NodeID
+			}
+			rv.Ready, rv.Lag = s.core.ReplicaState(r.Context(), d)
+			v.Replica = rv
+		}
 		if d.Pooler != nil {
 			v.Pooler, v.PoolerReady = d.Pooler, s.core.PoolerReady(r.Context(), d.Name)
 		}

@@ -214,6 +214,15 @@ func (c *Core) RemoveNode(ctx context.Context, id string) error {
 			return Conflict("app %s is pinned to this node; move it first", a.Name)
 		}
 	}
+	databases, err := c.Store.DatabaseServers()
+	if err != nil {
+		return err
+	}
+	for _, d := range databases {
+		if d.NodeID == id || (d.Replica != nil && d.Replica.NodeID == id) {
+			return Conflict("database server %s runs on this node; delete it or its replica first", d.Name)
+		}
+	}
 	res, err := c.Docker.API.NodeList(ctx, client.NodeListOptions{})
 	if err != nil {
 		return err

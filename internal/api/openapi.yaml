@@ -26,6 +26,10 @@ paths:
     put: { summary: Enable PgBouncer or change its settings, requestBody: { content: { application/json: { schema: { $ref: "#/components/schemas/Pooler" } } } }, responses: { "200": { description: OK } } }
     delete: { summary: Disable PgBouncer, responses: { "200": { description: OK } } }
   /api/v1/databases/{server}/pooler/logs: { get: { summary: "PgBouncer's recent output {logs}", responses: { "200": { description: OK } } } }
+  /api/v1/databases/{server}/replica:
+    post: { summary: "Start a PostgreSQL read replica on another node {nodeId}", responses: { "200": { description: OK } } }
+    delete: { summary: Remove the read replica, responses: { "200": { description: OK } } }
+  /api/v1/databases/{server}/replica/logs: { get: { summary: "The replica's recent output {logs}", responses: { "200": { description: OK } } } }
   /api/v1/databases/{server}/users: { post: { summary: "Create a user {name}", responses: { "200": { description: OK } } } }
   /api/v1/databases/{server}/users/{user}: { delete: { summary: Delete a user that owns nothing, responses: { "200": { description: OK } } } }
   /api/v1/databases/{server}/databases: { post: { summary: "Create a database {name, owner}", responses: { "200": { description: OK } } } }
@@ -140,7 +144,7 @@ components:
           type: array
           items:
             type: object
-            required: [name, engine, version, host, ready, databases, users, pooler, poolerReady]
+            required: [name, engine, version, host, ready, databases, users, pooler, poolerReady, nodeId, replica]
             properties:
               name: { type: string }
               engine: { type: string, enum: [postgres, redis] }
@@ -150,12 +154,14 @@ components:
               users: { type: array, items: { type: string } }
               pooler: { oneOf: [{ $ref: "#/components/schemas/Pooler" }, { type: "null" }] }
               poolerReady: { type: boolean }
+              nodeId: { type: string }
+              replica: { oneOf: [{ type: object, required: [nodeId, host, ready, lag], properties: { nodeId: { type: string }, host: { type: string }, ready: { type: boolean }, lag: { type: integer } } }, { type: "null" }] }
               databases:
                 type: array
                 items:
                   type: object
                   required: [name, owner]
-                  properties: { name: { type: string }, owner: { type: string } }
+                  properties: { name: { type: string }, owner: { type: string }, number: { type: integer } }
     KeyValue: { type: object, required: [key, value], properties: { key: { type: string }, value: { type: string, description: "Always empty in responses for a secret; send empty to keep it" }, secret: { type: boolean } } }
     Volume: { type: object, required: [containerPath], properties: { containerPath: { type: string }, volumeName: { type: string }, hostPath: { type: string }, readOnly: { type: boolean } } }
     Port: { type: object, required: [containerPort, hostPort], properties: { containerPort: { type: integer }, hostPort: { type: integer }, protocol: { type: string }, publishMode: { type: string } } }

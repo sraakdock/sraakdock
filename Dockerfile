@@ -17,7 +17,7 @@ COPY --from=web /src/web/dist ./web/dist
 RUN CGO_ENABLED=0 GOOS=$TARGETOS GOARCH=$TARGETARCH go build -trimpath -ldflags="-s -w" -o /sraakdock ./cmd/sraakdock
 
 FROM alpine:3.23
-RUN apk add --no-cache ca-certificates docker-cli docker-cli-buildx git openssh-client pgbouncer
+RUN apk add --no-cache ca-certificates docker-cli docker-cli-buildx git openssh-client pgbouncer postgresql-client redis
 COPY --from=server /sraakdock /usr/local/bin/sraakdock
 ENTRYPOINT ["sraakdock"]
 CMD ["serve"]

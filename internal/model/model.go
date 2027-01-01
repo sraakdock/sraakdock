@@ -203,8 +203,19 @@ type DatabaseServer struct {
 	Created     time.Time      `json:"created"`
 	Databases   []Database     `json:"databases"`
 	Users       []DatabaseUser `json:"users"`
+	// NodeID is the swarm node it runs on; empty means the main server.
+	NodeID string `json:"nodeId,omitempty"`
+	// Volume holds the data; empty means the name the first servers used.
+	Volume  string   `json:"volume,omitempty"`
+	Replica *Replica `json:"replica,omitempty"`
 	// Pooler is set while PgBouncer runs in front of a PostgreSQL server.
 	Pooler *Pooler `json:"pooler,omitempty"`
+}
+
+// Replica is a PostgreSQL read replica.
+type Replica struct {
+	NodeID string `json:"nodeId,omitempty"`
+	Volume string `json:"volume"`
 }
 
 // Pooler holds the PgBouncer settings.
@@ -222,6 +233,8 @@ type Pooler struct {
 type Database struct {
 	Name  string `json:"name"`
 	Owner string `json:"owner"`
+	// Number is the Redis database; PostgreSQL databases have none.
+	Number int `json:"number,omitempty"`
 }
 
 type DatabaseUser struct {

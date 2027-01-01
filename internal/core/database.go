@@ -6,20 +6,19 @@ import (
 	"net/url"
 	"regexp"
 	"slices"
+	"strconv"
 	"strings"
 	"time"
 
 	"github.com/moby/moby/api/types/mount"
 	"github.com/moby/moby/api/types/swarm"
-	"github.com/moby/moby/client"
 	"github.com/sraakdock/sraakdock/internal/model"
 	"github.com/sraakdock/sraakdock/internal/secure"
 	"github.com/sraakdock/sraakdock/internal/store"
 )
 
-// A database server is a PostgreSQL or Redis service on the main server,
-// reachable only from the apps' network. PostgreSQL databases and users are
-// managed with psql inside its container. Redis has a single password.
+// A database server is a PostgreSQL or Redis service on one server of the
+// swarm, reachable only from the apps' network.
 
 const (
 	Postgres = "postgres"
@@ -51,10 +50,26 @@ func DatabaseHost(server string) string { return "db-" + server }
 
 func databaseVolume(server string) string { return "sraakdock-db-" + server }
 
+func volumeOf(s *model.DatabaseServer) string {
+	if s.Volume != "" {
+		return s.Volume
+	}
+	return databaseVolume(s.Name)
+}
+
+// postgresData is where the image keeps data: from version 18 it keeps each
+// major version in its own folder.
+func postgresData(version string) string {
+	if version >= "18" {
+		return "/var/lib/postgresql"
+	}
+	return "/var/lib/postgresql/data"
+}
+
 func checkSQLName(kind, name string) error {
-	if !sqlName.MatchString(name) || name == "postgres" || name == "public" ||
+	if !sqlName.MatchString(name) || name == "postgres" || name == "public" || name == "default" || name == replicaUser ||
 		strings.HasPrefix(name, "pg_") || strings.HasPrefix(name, "template") {
-		return Invalid("a %s name starts with a letter and has only lower case letters, digits and _; postgres, public, pg_ and template are reserved", kind)
+		return Invalid("a %s name starts with a letter and has only lower case letters, digits and _; postgres, public, pg_ and template are reserved, as are default and replicator", kind)
 	}
 	return nil
 }
@@ -73,33 +88,34 @@ func (c *Core) databaseSpec(s *model.DatabaseServer) (swarm.ServiceSpec, error) 
 		return swarm.ServiceSpec{}, err
 	}
 	if DatabaseEngine(s) == Redis {
-		// The image's entry point is run again so that Redis drops root.
-		return c.infraSpec(DatabaseHost(s.Name), &swarm.ContainerSpec{
-			Image:  "redis:" + s.Version + "-alpine",
-			Env:    []string{"REDIS_PASSWORD=" + password},
-			Args:   []string{"sh", "-c", `exec docker-entrypoint.sh redis-server --appendonly yes --requirepass "$REDIS_PASSWORD"`},
-			Mounts: []mount.Mount{{Type: mount.TypeVolume, Source: databaseVolume(s.Name), Target: "/data"}},
+		// The image's entry point is run again so that Redis drops root. Users
+		// are kept in a file; the default one is rewritten on every start.
+		return c.onNode(s.NodeID, DatabaseHost(s.Name), &swarm.ContainerSpec{
+			Image: "redis:" + s.Version + "-alpine",
+			Env:   []string{"REDIS_PASSWORD=" + password},
+			Args: []string{"sh", "-c", `f=/data/users.acl; touch $f && { grep -v "^user default " $f || true; echo "user default on >$REDIS_PASSWORD ~* &* +@all"; } > $f.new && mv $f.new $f && chown redis:redis $f && exec docker-entrypoint.sh redis-server --appendonly yes --databases ` +
+				strconv.Itoa(redisDatabases) + ` --aclfile $f`},
+			Mounts: []mount.Mount{{Type: mount.TypeVolume, Source: volumeOf(s), Target: "/data"}},
 		}), nil
 	}
-	// From version 18 the image keeps each major version in its own folder.
-	data := "/var/lib/postgresql/data"
-	if s.Version >= "18" {
-		data = "/var/lib/postgresql"
-	}
-	return c.infraSpec(DatabaseHost(s.Name), &swarm.ContainerSpec{
+	return c.onNode(s.NodeID, DatabaseHost(s.Name), &swarm.ContainerSpec{
 		Image:  "postgres:" + s.Version + "-alpine",
 		Env:    []string{"POSTGRES_PASSWORD=" + password},
-		Mounts: []mount.Mount{{Type: mount.TypeVolume, Source: databaseVolume(s.Name), Target: data}},
+		Mounts: []mount.Mount{{Type: mount.TypeVolume, Source: volumeOf(s), Target: postgresData(s.Version)}},
 	}), nil
 }
 
 // CreateDatabaseServer starts a new, empty server.
-func (c *Core) CreateDatabaseServer(ctx context.Context, name, engine, version string) error {
+func (c *Core) CreateDatabaseServer(ctx context.Context, name, engine, version, node string) error {
 	if !serverName.MatchString(name) || strings.HasSuffix(name, "-") {
 		return Invalid("a server name starts with a letter and has only lower case letters, digits and dashes, up to 40")
 	}
 	if !slices.Contains(DatabaseVersions[engine], version) {
 		return Invalid("unsupported %s version %q", engine, version)
+	}
+	node, err := c.databaseNode(ctx, node)
+	if err != nil {
+		return err
 	}
 	c.dbMu.Lock()
 	defer c.dbMu.Unlock()
@@ -108,13 +124,11 @@ func (c *Core) CreateDatabaseServer(ctx context.Context, name, engine, version s
 	} else if !errors.Is(err, store.ErrNotFound) {
 		return err
 	}
-	// A volume left by a deleted server would keep its old data and password.
-	if _, err := c.Docker.API.VolumeInspect(ctx, databaseVolume(name), client.VolumeInspectOptions{}); err == nil {
-		return Conflict("data of an earlier server named %s is still being removed; try again shortly or use another name", name)
-	}
 	s := &model.DatabaseServer{
 		Name: name, Engine: engine, Version: version, PasswordEnc: c.Box.Seal(secure.Token(24)), Created: time.Now().UTC(),
-		Databases: []model.Database{}, Users: []model.DatabaseUser{},
+		Databases: []model.Database{}, Users: []model.DatabaseUser{}, NodeID: node,
+		// A name of its own, so a new server never picks up old data.
+		Volume: databaseVolume(name) + "-" + secure.Token(4),
 	}
 	spec, err := c.databaseSpec(s)
 	if err != nil {
@@ -128,38 +142,50 @@ func (c *Core) CreateDatabaseServer(ctx context.Context, name, engine, version s
 
 // DatabaseReady reports whether the server accepts connections.
 func (c *Core) DatabaseReady(ctx context.Context, s *model.DatabaseServer) bool {
+	host := DatabaseHost(s.Name)
 	// Over TCP, so that the temporary server used while initialising does not count.
-	cmd := []string{"pg_isready", "-h", "127.0.0.1", "-U", "postgres"}
 	if DatabaseEngine(s) == Redis {
-		cmd = []string{"sh", "-c", `REDISCLI_AUTH="$REDIS_PASSWORD" redis-cli ping | grep -q PONG`}
+		password, err := c.Box.Open(s.PasswordEnc)
+		if err != nil {
+			return false
+		}
+		out, err := redisAt(ctx, host, password, "ping")
+		return err == nil && out == "PONG"
 	}
-	_, err := c.Docker.Exec(ctx, DatabaseHost(s.Name), cmd...)
+	_, err := run(ctx, 5*time.Second, "PGPASSWORD=", "pg_isready", "-q", "-t", "3", "-h", host, "-U", "postgres")
 	return err == nil
 }
 
 // psql runs each statement on its own, stopping at the first failure.
-func (c *Core) psql(ctx context.Context, server string, statements ...string) error {
-	if !c.DatabaseReady(ctx, &model.DatabaseServer{Name: server}) {
+func (c *Core) psql(ctx context.Context, s *model.DatabaseServer, statements ...string) error {
+	if !c.DatabaseReady(ctx, s) {
 		return Conflict("the database server is not ready yet")
 	}
-	cmd := []string{"psql", "-X", "-q", "-v", "ON_ERROR_STOP=1", "-U", "postgres", "-d", "postgres"}
-	for _, s := range statements {
-		cmd = append(cmd, "-c", s)
+	password, err := c.Box.Open(s.PasswordEnc)
+	if err != nil {
+		return err
 	}
-	_, err := c.Docker.Exec(ctx, DatabaseHost(server), cmd...)
+	_, err = psqlAt(ctx, DatabaseHost(s.Name), password, statements...)
 	return err
 }
 
-// editDatabaseServer changes one server while no other change can run.
+// editDatabaseServer changes a PostgreSQL server while no other change can run.
 func (c *Core) editDatabaseServer(name string, change func(*model.DatabaseServer) error) error {
+	return c.editServer(name, func(s *model.DatabaseServer) error {
+		if DatabaseEngine(s) != Postgres {
+			return Invalid("only PostgreSQL has this")
+		}
+		return change(s)
+	})
+}
+
+// editServer is editDatabaseServer for either engine.
+func (c *Core) editServer(name string, change func(*model.DatabaseServer) error) error {
 	c.dbMu.Lock()
 	defer c.dbMu.Unlock()
 	s, err := c.DatabaseServer(name)
 	if err != nil {
 		return err
-	}
-	if DatabaseEngine(s) != Postgres {
-		return Invalid("only PostgreSQL has databases and users")
 	}
 	if err := change(s); err != nil {
 		return err
@@ -181,7 +207,7 @@ func (c *Core) CreateDatabaseUser(ctx context.Context, server, user string) erro
 			return Conflict("user %s already exists", user)
 		}
 		password := secure.Token(16)
-		if err := c.psql(ctx, server, `CREATE ROLE "`+user+`" LOGIN PASSWORD '`+password+`'`); err != nil {
+		if err := c.psql(ctx, s, `CREATE ROLE "`+user+`" LOGIN PASSWORD '`+password+`'`); err != nil {
 			return err
 		}
 		s.Users = append(s.Users, model.DatabaseUser{Name: user, PasswordEnc: c.Box.Seal(password)})
@@ -194,14 +220,17 @@ func (c *Core) CreateDatabase(ctx context.Context, server, database, owner strin
 	if err := checkSQLName("database", database); err != nil {
 		return err
 	}
-	return c.editDatabaseServer(server, func(s *model.DatabaseServer) error {
+	return c.editServer(server, func(s *model.DatabaseServer) error {
+		if DatabaseEngine(s) == Redis {
+			return c.createRedisDatabase(ctx, s, database)
+		}
 		if !hasUser(s, owner) {
 			return Invalid("choose an existing user as the owner")
 		}
 		if slices.ContainsFunc(s.Databases, func(d model.Database) bool { return d.Name == database }) {
 			return Conflict("database %s already exists", database)
 		}
-		if err := c.psql(ctx, server,
+		if err := c.psql(ctx, s,
 			`CREATE DATABASE "`+database+`" OWNER "`+owner+`"`,
 			`REVOKE CONNECT ON DATABASE "`+database+`" FROM PUBLIC`); err != nil {
 			return err
@@ -213,12 +242,15 @@ func (c *Core) CreateDatabase(ctx context.Context, server, database, owner strin
 
 // DropDatabase deletes a database and its data, closing open connections.
 func (c *Core) DropDatabase(ctx context.Context, server, database string) error {
-	return c.editDatabaseServer(server, func(s *model.DatabaseServer) error {
+	return c.editServer(server, func(s *model.DatabaseServer) error {
 		i := slices.IndexFunc(s.Databases, func(d model.Database) bool { return d.Name == database })
 		if i < 0 {
 			return NotFound("database %q does not exist", database)
 		}
-		if err := c.psql(ctx, server, `DROP DATABASE IF EXISTS "`+database+`" WITH (FORCE)`); err != nil {
+		if DatabaseEngine(s) == Redis {
+			return c.dropRedisDatabase(ctx, s, i)
+		}
+		if err := c.psql(ctx, s, `DROP DATABASE IF EXISTS "`+database+`" WITH (FORCE)`); err != nil {
 			return err
 		}
 		s.Databases = slices.Delete(s.Databases, i, i+1)
@@ -238,7 +270,7 @@ func (c *Core) DropDatabaseUser(ctx context.Context, server, user string) error 
 				return Conflict("delete database %s first; %s owns it", d.Name, user)
 			}
 		}
-		if err := c.psql(ctx, server, `DROP ROLE IF EXISTS "`+user+`"`); err != nil {
+		if err := c.psql(ctx, s, `DROP ROLE IF EXISTS "`+user+`"`); err != nil {
 			return err
 		}
 		s.Users = slices.Delete(s.Users, i, i+1)
@@ -284,6 +316,10 @@ func (c *Core) DatabaseURL(server, database string) (string, error) {
 			if err != nil {
 				return "", err
 			}
+			if DatabaseEngine(s) == Redis {
+				return (&url.URL{Scheme: "redis", User: url.UserPassword(u.Name, password),
+					Host: DatabaseHost(server) + ":6379", Path: "/" + strconv.Itoa(d.Number)}).String(), nil
+			}
 			return (&url.URL{Scheme: "postgresql", User: url.UserPassword(u.Name, password),
 				Host: DatabaseHost(server) + ":5432", Path: "/" + database}).String(), nil
 		}
@@ -317,10 +353,14 @@ func (c *Core) DatabaseLogs(ctx context.Context, server string) (string, error) 
 func (c *Core) DeleteDatabaseServer(ctx context.Context, name string) error {
 	c.dbMu.Lock()
 	defer c.dbMu.Unlock()
-	if _, err := c.DatabaseServer(name); err != nil {
+	s, err := c.DatabaseServer(name)
+	if err != nil {
 		return err
 	}
 	if err := c.Docker.Remove(ctx, PoolerHost(name)); err != nil {
+		return err
+	}
+	if err := c.Docker.Remove(ctx, ReplicaHost(name)); err != nil {
 		return err
 	}
 	if err := c.Docker.Remove(ctx, DatabaseHost(name)); err != nil {
@@ -329,6 +369,9 @@ func (c *Core) DeleteDatabaseServer(ctx context.Context, name string) error {
 	if err := c.Store.DeleteDatabaseServer(name); err != nil {
 		return err
 	}
-	c.removeVolumes(databaseVolume(name))
+	c.removeVolumeOn(s.NodeID, volumeOf(s))
+	if s.Replica != nil {
+		c.removeVolumeOn(s.Replica.NodeID, s.Replica.Volume)
+	}
 	return nil
 }
