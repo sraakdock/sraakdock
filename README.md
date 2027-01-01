@@ -21,7 +21,7 @@ docker run --rm --network host \
 ```
 
 The image is built for `amd64` and `arm64` from every commit on `main` that
-passes the tests. To build it yourself, replace the `pull` and `tag` lines with
+passes the tests, tagged `latest` and with the full commit hash. To build it yourself, replace the `pull` and `tag` lines with
 `docker build -t sraakdock:0.1.0 .`
 
 The installer prints a setup link such as `http://SERVER-IP:3000/#setup=CODE`.
@@ -94,7 +94,8 @@ On the main server, as root, in your checkout of this repository:
 
 It downloads the published image, backs up sraakdock's data to
 `/root/sraakdock-backups` and restarts only sraakdock. Apps and databases keep
-running. Add `--build` to build your checkout instead. **Check for updates** on the
+running. Add `--build` to build your checkout instead, or set
+`SRAAKDOCK_IMAGE=ghcr.io/sraakdock/sraakdock:<commit hash>` for one commit. **Check for updates** on the
 System page tells you when there is a newer image. To go back to the version before:
 
 ```bash
