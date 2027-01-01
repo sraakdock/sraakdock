@@ -228,6 +228,20 @@ func (s *Server) routes() []route {
 			logs, err := c.DatabaseLogs(r.Context(), r.PathValue("server"))
 			return map[string]string{"logs": logs}, err
 		}},
+		{"PUT /api/v1/databases/{server}/pooler", sessionAuth, func(w http.ResponseWriter, r *http.Request) (any, error) {
+			q, err := decode[model.Pooler](w, r)
+			if err != nil {
+				return nil, err
+			}
+			return ok(c.SetPooler(r.Context(), r.PathValue("server"), q))
+		}},
+		{"DELETE /api/v1/databases/{server}/pooler", sessionAuth, func(_ http.ResponseWriter, r *http.Request) (any, error) {
+			return ok(c.RemovePooler(r.Context(), r.PathValue("server")))
+		}},
+		{"GET /api/v1/databases/{server}/pooler/logs", sessionAuth, func(_ http.ResponseWriter, r *http.Request) (any, error) {
+			logs, err := c.PoolerLogs(r.Context(), r.PathValue("server"))
+			return map[string]string{"logs": logs}, err
+		}},
 		{"GET /api/v1/databases/{server}/passwords", sessionAuth, func(_ http.ResponseWriter, r *http.Request) (any, error) {
 			return c.DatabasePasswords(r.PathValue("server"))
 		}},
@@ -598,6 +612,9 @@ type databaseServerView struct {
 	Ready     bool             `json:"ready"`
 	Databases []model.Database `json:"databases"`
 	Users     []string         `json:"users"`
+	Pooler    *model.Pooler    `json:"pooler"`
+	// PoolerReady is whether PgBouncer accepts connections.
+	PoolerReady bool `json:"poolerReady"`
 }
 
 // databases lists the servers without any password.
@@ -610,12 +627,15 @@ func (s *Server) databases(_ http.ResponseWriter, r *http.Request) (any, error) 
 	for _, d := range servers {
 		v := databaseServerView{Name: d.Name, Engine: core.DatabaseEngine(d), Version: d.Version, Host: core.DatabaseHost(d.Name),
 			Ready: s.core.DatabaseReady(r.Context(), d), Databases: d.Databases, Users: []string{}}
+		if d.Pooler != nil {
+			v.Pooler, v.PoolerReady = d.Pooler, s.core.PoolerReady(r.Context(), d.Name)
+		}
 		for _, u := range d.Users {
 			v.Users = append(v.Users, u.Name)
 		}
 		views = append(views, v)
 	}
-	return map[string]any{"versions": core.DatabaseVersions, "servers": views}, nil
+	return map[string]any{"versions": core.DatabaseVersions, "poolerDefaults": core.DefaultPooler, "servers": views}, nil
 }
 
 func (s *Server) changePassword(w http.ResponseWriter, r *http.Request) (any, error) {

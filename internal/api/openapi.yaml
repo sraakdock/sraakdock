@@ -22,6 +22,10 @@ paths:
   /api/v1/databases/{server}/metrics: { get: { summary: Resource use of the server's container, responses: { "200": { description: OK, content: { application/json: { schema: { $ref: "#/components/schemas/AppMetrics" } } } } } } }
   /api/v1/databases/{server}/runtime: { get: { summary: The server's instance and its history, responses: { "200": { description: OK } } } }
   /api/v1/databases/{server}/logs: { get: { summary: "Recent output {logs}", responses: { "200": { description: OK } } } }
+  /api/v1/databases/{server}/pooler:
+    put: { summary: Enable PgBouncer or change its settings, requestBody: { content: { application/json: { schema: { $ref: "#/components/schemas/Pooler" } } } }, responses: { "200": { description: OK } } }
+    delete: { summary: Disable PgBouncer, responses: { "200": { description: OK } } }
+  /api/v1/databases/{server}/pooler/logs: { get: { summary: "PgBouncer's recent output {logs}", responses: { "200": { description: OK } } } }
   /api/v1/databases/{server}/users: { post: { summary: "Create a user {name}", responses: { "200": { description: OK } } } }
   /api/v1/databases/{server}/users/{user}: { delete: { summary: Delete a user that owns nothing, responses: { "200": { description: OK } } } }
   /api/v1/databases/{server}/databases: { post: { summary: "Create a database {name, owner}", responses: { "200": { description: OK } } } }
@@ -110,10 +114,22 @@ paths:
   /api/v1/nodes/{id}: { delete: { summary: Remove a worker, responses: { "200": { description: OK } } } }
 components:
   schemas:
+    Pooler:
+      type: object
+      required: [poolMode, maxClientConn, defaultPoolSize, minPoolSize, reservePoolSize, maxDbConnections, extra]
+      properties:
+        poolMode: { type: string, enum: [session, transaction, statement] }
+        maxClientConn: { type: integer }
+        defaultPoolSize: { type: integer }
+        minPoolSize: { type: integer }
+        reservePoolSize: { type: integer }
+        maxDbConnections: { type: integer }
+        extra: { type: string }
     Databases:
       type: object
-      required: [versions, servers]
+      required: [versions, poolerDefaults, servers]
       properties:
+        poolerDefaults: { $ref: "#/components/schemas/Pooler" }
         versions:
           type: object
           required: [postgres, redis]
@@ -124,7 +140,7 @@ components:
           type: array
           items:
             type: object
-            required: [name, engine, version, host, ready, databases, users]
+            required: [name, engine, version, host, ready, databases, users, pooler, poolerReady]
             properties:
               name: { type: string }
               engine: { type: string, enum: [postgres, redis] }
@@ -132,6 +148,8 @@ components:
               host: { type: string }
               ready: { type: boolean }
               users: { type: array, items: { type: string } }
+              pooler: { oneOf: [{ $ref: "#/components/schemas/Pooler" }, { type: "null" }] }
+              poolerReady: { type: boolean }
               databases:
                 type: array
                 items:

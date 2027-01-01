@@ -320,6 +320,9 @@ func (c *Core) DeleteDatabaseServer(ctx context.Context, name string) error {
 	if _, err := c.DatabaseServer(name); err != nil {
 		return err
 	}
+	if err := c.Docker.Remove(ctx, PoolerHost(name)); err != nil {
+		return err
+	}
 	if err := c.Docker.Remove(ctx, DatabaseHost(name)); err != nil {
 		return err
 	}

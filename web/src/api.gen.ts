@@ -472,6 +472,96 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/databases/{server}/pooler": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /** Enable PgBouncer or change its settings */
+        put: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody?: {
+                content: {
+                    "application/json": components["schemas"]["Pooler"];
+                };
+            };
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+            };
+        };
+        post?: never;
+        /** Disable PgBouncer */
+        delete: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+            };
+        };
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/databases/{server}/pooler/logs": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** PgBouncer's recent output {logs} */
+        get: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+            };
+        };
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/databases/{server}/users": {
         parameters: {
             query?: never;
@@ -2502,7 +2592,18 @@ export interface paths {
 export type webhooks = Record<string, never>;
 export interface components {
     schemas: {
+        Pooler: {
+            /** @enum {string} */
+            poolMode: "session" | "transaction" | "statement";
+            maxClientConn: number;
+            defaultPoolSize: number;
+            minPoolSize: number;
+            reservePoolSize: number;
+            maxDbConnections: number;
+            extra: string;
+        };
         Databases: {
+            poolerDefaults: components["schemas"]["Pooler"];
             versions: {
                 postgres: string[];
                 redis: string[];
@@ -2515,6 +2616,8 @@ export interface components {
                 host: string;
                 ready: boolean;
                 users: string[];
+                pooler: components["schemas"]["Pooler"] | null;
+                poolerReady: boolean;
                 databases: {
                     name: string;
                     owner: string;

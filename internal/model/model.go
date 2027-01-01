@@ -203,6 +203,20 @@ type DatabaseServer struct {
 	Created     time.Time      `json:"created"`
 	Databases   []Database     `json:"databases"`
 	Users       []DatabaseUser `json:"users"`
+	// Pooler is set while PgBouncer runs in front of a PostgreSQL server.
+	Pooler *Pooler `json:"pooler,omitempty"`
+}
+
+// Pooler holds the PgBouncer settings.
+type Pooler struct {
+	PoolMode         string `json:"poolMode"`
+	MaxClientConn    int    `json:"maxClientConn"`
+	DefaultPoolSize  int    `json:"defaultPoolSize"`
+	MinPoolSize      int    `json:"minPoolSize"`
+	ReservePoolSize  int    `json:"reservePoolSize"`
+	MaxDBConnections int    `json:"maxDbConnections"`
+	// Extra is further name = value lines for the [pgbouncer] section.
+	Extra string `json:"extra"`
 }
 
 type Database struct {

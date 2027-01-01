@@ -3,11 +3,12 @@ import { useState, type FormEvent, type ReactNode } from 'react'
 import { useTranslation } from 'react-i18next'
 import { Link, useNavigate, useParams, useSearchParams } from 'react-router-dom'
 import { api, type Databases } from '../api'
-import { Alert, Button, Card, CopyButton, Field, Icon, Input, Modal, Pill, Select, Status, useAction } from '../ui'
+import { Alert, Button, Card, CopyButton, Field, Icon, Input, Modal, Pill, Select, Status, Terminal, TextArea, useAction } from '../ui'
 
 import Monitor from './app/Monitor'
 
 type Server = Databases['servers'][number]
+type Pooler = Databases['poolerDefaults']
 type Engine = Server['engine']
 
 const engines: Record<Engine, { label: string; port: number }> = {
@@ -20,7 +21,7 @@ function useDatabases() {
         queryKey: ['databases'],
         queryFn: () => api<Databases>('GET', '/databases'),
         // A new server takes a while to start.
-        refetchInterval: (q) => (q.state.data?.servers.some((s) => !s.ready) ? 3000 : 30000),
+        refetchInterval: (q) => (q.state.data?.servers.some((s) => !s.ready || (s.pooler && !s.poolerReady)) ? 3000 : 30000),
     })
 }
 
@@ -98,6 +99,7 @@ export function DatabaseServerPage() {
 }
 
 function ServerDetails({ server }: { server: Server }) {
+    const data = useDatabases()
     const { t } = useTranslation()
     const navigate = useNavigate()
     const [dialog, setDialog] = useState<Dialog | null>(null)
@@ -141,9 +143,13 @@ function ServerDetails({ server }: { server: Server }) {
                     )
                 })}
             </div>
-            {monitoring ? <Monitor path={path} name={server.name} instances={1} /> : (<>
+            {monitoring ? (<>
+                <Monitor path={path} name={server.name} instances={1} />
+                {server.pooler && <PoolerLogs path={path} name={server.name} />}
+            </>) : (<>
             {passwords.error && <Alert>{passwords.error.message}</Alert>}
             {server.engine === 'redis' ? <RedisConnection server={server} password={passwords.data?.default} /> : (<>
+            <PoolerCard server={server} defaults={data.data!.poolerDefaults} />
             <Section icon="database" title={t('Databases')} action={<Button kind="secondary" icon="plus" disabled={!server.ready} onClick={() => setDialog({ kind: 'database' })}>{t('New database')}</Button>}>
                 {server.databases.length === 0 ? <p className="text-xs opacity-60">{t('None yet.')}</p> : (
                     <div className="overflow-x-auto"><table className="table table-sm">
@@ -190,7 +196,7 @@ function ServerDetails({ server }: { server: Server }) {
 
             {dialog?.kind === 'database' && <NewDatabase server={server} onClose={close} />}
             {dialog?.kind === 'user' && <NewUser path={path} onClose={close} />}
-            {dialog?.kind === 'connect' && <Connect path={path} database={dialog.database} onClose={close} />}
+            {dialog?.kind === 'connect' && <Connect server={server} database={dialog.database} onClose={close} />}
             {dialog?.kind === 'drop' && (
                 <Confirm title={t('Delete database')} name={dialog.database} warning={t('All its data is deleted. This cannot be undone.')}
                     path={`${path}/databases/${dialog.database}`} onClose={close} />
@@ -325,24 +331,114 @@ function NewDatabase({ server, onClose }: { server: Server; onClose: () => void 
     )
 }
 
-function Connect({ path, database, onClose }: { path: string; database: string; onClose: () => void }) {
+function Connect({ server, database, onClose }: { server: Server; database: string; onClose: () => void }) {
     const { t } = useTranslation()
+    const path = `/databases/${server.name}`
     const url = useQuery({
         queryKey: ['database-url', path, database],
         queryFn: () => api<{ url: string }>('GET', `${path}/databases/${database}/url`),
         gcTime: 0,
     })
+    const direct = url.data?.url
+    const pooled = server.pooler && direct?.replace(`@${server.host}:5432/`, `@${poolerHost(server)}:${poolerPort}/`)
     return (
         <Modal icon="plugs-connected" title={`${t('Connect')} ${database}`} onClose={onClose}>
             <p className="text-sm opacity-60">{t('Add this to an app as a secret variable, such as DATABASE_URL.')}</p>
             {url.error && <Alert>{url.error.message}</Alert>}
-            {url.data && (
-                <div className="flex items-center gap-2 rounded-box border border-base-300 p-2">
-                    <code className="min-w-0 flex-1 text-xs break-all">{url.data.url}</code>
-                    <CopyButton value={url.data.url} label={t('Copy')} />
-                </div>
-            )}
+            {pooled && <URLBox label={t('Through PgBouncer')} url={pooled} />}
+            {direct && <URLBox label={pooled ? t('Direct') : ''} url={direct} />}
         </Modal>
+    )
+}
+
+function URLBox({ label, url }: { label: string; url: string }) {
+    const { t } = useTranslation()
+    return (
+        <div className="space-y-1">
+            {label && <span className="text-xs font-medium opacity-80">{label}</span>}
+            <div className="flex items-center gap-2 rounded-box border border-base-300 p-2">
+                <code className="min-w-0 flex-1 text-xs break-all">{url}</code>
+                <CopyButton value={url} label={`${t('Copy')} ${label}`} />
+            </div>
+        </div>
+    )
+}
+
+const poolerPort = 6432
+const poolerHost = (server: Server) => `pool-${server.name}`
+
+function PoolerCard({ server, defaults }: { server: Server; defaults: Pooler }) {
+    const { t } = useTranslation()
+    const [editing, setEditing] = useState(false)
+    const disable = useAction(() => api('DELETE', `/databases/${server.name}/pooler`))
+    const p = server.pooler
+    return (
+        <Card icon="arrows-merge" title="PgBouncer" actions={p ? <>
+            <Button kind="secondary" icon="gear-six" onClick={() => setEditing(true)}>{t('Settings')}</Button>
+            <Button kind="ghost" icon="power" disabled={disable.busy} onClick={() => confirm(t('Disable PgBouncer? Apps connecting through it will lose their database.')) && disable.run()}>{t('Disable')}</Button>
+        </> : <Button icon="plus" disabled={!server.ready} onClick={() => setEditing(true)}>{t('Enable PgBouncer')}</Button>}>
+            {p ? (
+                <div className="flex flex-wrap items-center gap-2">
+                    <Pill value={server.poolerReady ? 'ready' : 'starting'} />
+                    <span className="flex items-center gap-1 font-mono text-xs opacity-70">
+                        {poolerHost(server)}:{poolerPort}<CopyButton value={poolerHost(server)} label={`${t('Copy')} ${t('Host')}`} />
+                    </span>
+                    <span className="text-xs opacity-60">{p.poolMode} · {t('pool size')} {p.defaultPoolSize} · {t('max clients')} {p.maxClientConn}</span>
+                </div>
+            ) : <p className="text-sm opacity-60">{t('Pools connections for every database and user on this server.')}</p>}
+            <Status action={disable} />
+            {editing && <PoolerSettings server={server} saved={p ?? defaults} onClose={() => setEditing(false)} />}
+        </Card>
+    )
+}
+
+function PoolerSettings({ server, saved, onClose }: { server: Server; saved: Pooler; onClose: () => void }) {
+    const { t } = useTranslation()
+    const [form, setForm] = useState(saved)
+    const save = useAction(() => api('PUT', `/databases/${server.name}/pooler`, form), onClose)
+    const set = (patch: Partial<Pooler>) => setForm({ ...form, ...patch })
+    const numbers = [
+        ['maxClientConn', t('Max client connections'), 'max_client_conn'],
+        ['defaultPoolSize', t('Default pool size'), 'default_pool_size'],
+        ['minPoolSize', t('Min pool size'), 'min_pool_size'],
+        ['reservePoolSize', t('Reserve pool size'), 'reserve_pool_size'],
+        ['maxDbConnections', t('Max database connections (0 = no limit)'), 'max_db_connections'],
+    ] as const
+    return (
+        <Modal icon="arrows-merge" title={server.pooler ? t('PgBouncer settings') : t('Enable PgBouncer')} onClose={onClose}>
+            <form className="space-y-3" onSubmit={submit(() => save.run())}>
+                <Field label={t('Pool mode')} hint="pool_mode">
+                    <Select value={form.poolMode} onChange={(e) => set({ poolMode: e.target.value as Pooler['poolMode'] })}>
+                        <option value="transaction">transaction</option>
+                        <option value="session">session</option>
+                        <option value="statement">statement</option>
+                    </Select>
+                </Field>
+                <div className="grid gap-3 sm:grid-cols-2">
+                    {numbers.map(([key, label, name]) => (
+                        <Field key={key} label={label} hint={name}>
+                            <Input type="number" min={0} value={form[key]} onChange={(e) => set({ [key]: Number(e.target.value) })} />
+                        </Field>
+                    ))}
+                </div>
+                <Field label={t('Extra settings')} hint={t('One name = value per line.')}>
+                    <TextArea rows={4} placeholder="server_idle_timeout = 600" value={form.extra} onChange={(e) => set({ extra: e.target.value })} />
+                </Field>
+                <Button type="submit" icon="floppy-disk" className="w-full" disabled={save.busy}>{server.pooler ? t('Save and restart') : t('Enable')}</Button>
+                <Status action={save} />
+            </form>
+        </Modal>
+    )
+}
+
+function PoolerLogs({ path, name }: { path: string; name: string }) {
+    const { t } = useTranslation()
+    const logs = useQuery({ queryKey: ['pooler-logs', path], queryFn: () => api<{ logs: string }>('GET', `${path}/pooler/logs`), refetchInterval: 4000 })
+    return (
+        <Card icon="scroll" title={t('PgBouncer logs')}>
+            {logs.error && <Alert>{logs.error.message}</Alert>}
+            <Terminal follow title={`logs pool-${name}`}>{logs.data?.logs || t('No output.')}</Terminal>
+        </Card>
     )
 }
 
