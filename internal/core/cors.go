@@ -55,8 +55,6 @@ func cleanCORS(in *model.CORS) (*model.CORS, error) {
 		return nil, Invalid("the preflight cache time is 0 to 86400 seconds")
 	case c.Enabled && len(c.Origins) == 0:
 		return nil, Invalid("add at least one allowed origin")
-	case c.Credentials && slices.Contains(c.Origins, "*"):
-		return nil, Invalid("credentials cannot be allowed for every origin; list the origins")
 	}
 	if len(c.Methods) == 0 {
 		c.Methods = slices.Clone(corsMethods)
@@ -82,5 +80,9 @@ func corsView(c *model.CORS) *proxy.CORS {
 		patterns[i] = strings.Replace(regexp.QuoteMeta(o), `\*\.`, `([a-z0-9-]+\.)+`, 1)
 	}
 	v.Pattern = "^(" + strings.Join(patterns, "|") + ")$"
+	// Browsers refuse "*" with credentials, so each origin is named back instead.
+	if v.AnyOrigin && c.Credentials {
+		v.AnyOrigin, v.Pattern = false, "^https?://"
+	}
 	return v
 }
