@@ -695,8 +695,13 @@ func (c *Core) Runtime(ctx context.Context, app string) (*Runtime, error) {
 	if err != nil {
 		return nil, err
 	}
-	r := &Runtime{Desired: a.InstanceCount, Tasks: []Task{}}
-	res, err := c.Docker.API.TaskList(ctx, client.TaskListOptions{Filters: client.Filters{}.Add("service", config.AppPrefix+app)})
+	return c.serviceRuntime(ctx, config.AppPrefix+app, a.InstanceCount)
+}
+
+// serviceRuntime reports the instances of a service and their recent history.
+func (c *Core) serviceRuntime(ctx context.Context, service string, desired uint64) (*Runtime, error) {
+	r := &Runtime{Desired: desired, Tasks: []Task{}}
+	res, err := c.Docker.API.TaskList(ctx, client.TaskListOptions{Filters: client.Filters{}.Add("service", service)})
 	if err != nil {
 		return nil, err
 	}
@@ -715,9 +720,13 @@ func (c *Core) AppLogs(ctx context.Context, app string) (string, error) {
 	if _, err := c.App(app); err != nil {
 		return "", err
 	}
+	return c.serviceLogs(ctx, config.AppPrefix+app)
+}
+
+func (c *Core) serviceLogs(ctx context.Context, service string) (string, error) {
 	ctx, cancel := context.WithTimeout(ctx, 15*time.Second)
 	defer cancel()
-	return c.Docker.Logs(ctx, config.AppPrefix+app, c.Cfg.LogLines)
+	return c.Docker.Logs(ctx, service, c.Cfg.LogLines)
 }
 
 // SaveProject creates (empty ID) or updates a project.

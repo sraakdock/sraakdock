@@ -387,7 +387,12 @@ func (c *Core) AppMetrics(ctx context.Context, app string) (*AppMetrics, error) 
 	if _, err := c.App(app); err != nil {
 		return nil, err
 	}
-	res, err := c.Docker.API.TaskList(ctx, client.TaskListOptions{Filters: client.Filters{}.Add("service", config.AppPrefix+app)})
+	return c.serviceMetrics(ctx, config.AppPrefix+app)
+}
+
+// serviceMetrics adds up the resource use of a service's containers.
+func (c *Core) serviceMetrics(ctx context.Context, service string) (*AppMetrics, error) {
+	res, err := c.Docker.API.TaskList(ctx, client.TaskListOptions{Filters: client.Filters{}.Add("service", service)})
 	if err != nil {
 		return nil, err
 	}

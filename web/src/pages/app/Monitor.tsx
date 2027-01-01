@@ -1,23 +1,24 @@
 import { useQuery } from '@tanstack/react-query'
 import { useState } from 'react'
 import { useTranslation } from 'react-i18next'
-import { api, type App, type AppMetrics, type Runtime } from '../../api'
+import { api, type AppMetrics, type Runtime } from '../../api'
 import { TimeChart, type Line } from '../../chart'
 import { Alert, Card, Pill, Input, Terminal, bytes } from '../../ui'
 import { Tile, ceiling, percent, rate } from '../Resources'
 
-export default function Monitor({ app }: { app: App }) {
+/** path is the API path of an app or a database server. */
+export default function Monitor({ path, name, instances }: { path: string; name: string; instances: number }) {
     const { t } = useTranslation()
     const [search, setSearch] = useState('')
-    const runtime = useQuery({ queryKey: ['runtime', app.name], queryFn: () => api<Runtime>('GET', `/apps/${app.name}/runtime`), refetchInterval: 4000 })
-    const logs = useQuery({ queryKey: ['logs', app.name], queryFn: () => api<{ logs: string }>('GET', `/apps/${app.name}/logs`), refetchInterval: 4000 })
+    const runtime = useQuery({ queryKey: ['runtime', path], queryFn: () => api<Runtime>('GET', `${path}/runtime`), refetchInterval: 4000 })
+    const logs = useQuery({ queryKey: ['logs', path], queryFn: () => api<{ logs: string }>('GET', `${path}/logs`), refetchInterval: 4000 })
     const lines = (logs.data?.logs ?? '').split('\n').filter((l) => l.toLowerCase().includes(search.toLowerCase()))
     return (
         <>
-            <Stats app={app} />
-            <Card icon="scroll" title={t('App logs')} actions={<Input placeholder={t('Search')} value={search} onChange={(e) => setSearch(e.target.value)} />}>
+            <Stats path={path} instances={instances} />
+            <Card icon="scroll" title={t('Logs')} actions={<Input placeholder={t('Search')} value={search} onChange={(e) => setSearch(e.target.value)} />}>
                 {logs.error && <Alert>{logs.error.message}</Alert>}
-                <Terminal follow title={`logs ${app.name}`}>{lines.join('\n') || t('No output.')}</Terminal>
+                <Terminal follow title={`logs ${name}`}>{lines.join('\n') || t('No output.')}</Terminal>
             </Card>
             <Card icon="stack" title={t('Instances')}>
                 {runtime.data && <p className="text-sm">{runtime.data.running} / {runtime.data.desired} {t('running')}</p>}
@@ -38,9 +39,9 @@ export default function Monitor({ app }: { app: App }) {
     )
 }
 
-function Stats({ app }: { app: App }) {
+function Stats({ path, instances }: { path: string; instances: number }) {
     const { t } = useTranslation()
-    const metrics = useQuery({ queryKey: ['app-metrics', app.name], queryFn: () => api<AppMetrics>('GET', `/apps/${app.name}/metrics`), refetchInterval: 2000 })
+    const metrics = useQuery({ queryKey: ['metrics-of', path], queryFn: () => api<AppMetrics>('GET', `${path}/metrics`), refetchInterval: 2000 })
     const series = metrics.data?.series ?? []
     const now = series[series.length - 1]
     const times = series.map((s) => s.time)
@@ -56,8 +57,8 @@ function Stats({ app }: { app: App }) {
             {metrics.error && <Alert>{metrics.error.message}</Alert>}
             {!now ? (
                 <p className="flex items-center gap-2 text-sm opacity-60">
-                    {app.instanceCount > 0 && <span className="loading loading-spinner loading-xs" />}
-                    {app.instanceCount > 0 ? t('Waiting for the first readings...') : t('No instances are running.')}
+                    {instances > 0 && <span className="loading loading-spinner loading-xs" />}
+                    {instances > 0 ? t('Waiting for the first readings...') : t('No instances are running.')}
                 </p>
             ) : (
                 <div className="grid gap-3 sm:grid-cols-2">

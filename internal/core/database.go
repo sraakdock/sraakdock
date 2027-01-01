@@ -291,6 +291,28 @@ func (c *Core) DatabaseURL(server, database string) (string, error) {
 	return "", NotFound("database %q does not exist", database)
 }
 
+// DatabaseMetrics, DatabaseRuntime and DatabaseLogs report on a server's service.
+func (c *Core) DatabaseMetrics(ctx context.Context, server string) (*AppMetrics, error) {
+	if _, err := c.DatabaseServer(server); err != nil {
+		return nil, err
+	}
+	return c.serviceMetrics(ctx, DatabaseHost(server))
+}
+
+func (c *Core) DatabaseRuntime(ctx context.Context, server string) (*Runtime, error) {
+	if _, err := c.DatabaseServer(server); err != nil {
+		return nil, err
+	}
+	return c.serviceRuntime(ctx, DatabaseHost(server), 1)
+}
+
+func (c *Core) DatabaseLogs(ctx context.Context, server string) (string, error) {
+	if _, err := c.DatabaseServer(server); err != nil {
+		return "", err
+	}
+	return c.serviceLogs(ctx, DatabaseHost(server))
+}
+
 // DeleteDatabaseServer removes a server together with all of its data.
 func (c *Core) DeleteDatabaseServer(ctx context.Context, name string) error {
 	c.dbMu.Lock()

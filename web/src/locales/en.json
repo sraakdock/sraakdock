@@ -20,7 +20,6 @@
   "Also delete its volumes": "Also delete its volumes",
   "Also delete their volumes": "Also delete their volumes",
   "Any server": "Any server",
-  "App logs": "App logs",
   "Apps": "Apps",
   "Apps are served at app-name.root-domain.": "Apps are served at app-name.root-domain.",
   "Apps are served at app-name.root-domain. Point a wildcard DNS record here.": "Apps are served at app-name.root-domain. Point a wildcard DNS record here.",

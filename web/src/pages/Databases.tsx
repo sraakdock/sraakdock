@@ -1,9 +1,11 @@
 import { useQuery } from '@tanstack/react-query'
 import { useState, type FormEvent, type ReactNode } from 'react'
 import { useTranslation } from 'react-i18next'
-import { Link, useNavigate, useParams } from 'react-router-dom'
+import { Link, useNavigate, useParams, useSearchParams } from 'react-router-dom'
 import { api, type Databases } from '../api'
 import { Alert, Button, Card, CopyButton, Field, Icon, Input, Modal, Pill, Select, Status, useAction } from '../ui'
+
+import Monitor from './app/Monitor'
 
 type Server = Databases['servers'][number]
 type Engine = Server['engine']
@@ -101,6 +103,13 @@ function ServerDetails({ server }: { server: Server }) {
     const [dialog, setDialog] = useState<Dialog | null>(null)
     const close = () => setDialog(null)
     const path = `/databases/${server.name}`
+    // The tab is in the address, so reloading or sharing the link keeps it.
+    const [params, setParams] = useSearchParams()
+    const monitoring = params.get('tab') === 'monitor'
+    const tabs = [
+        { id: 'overview', label: server.engine === 'redis' ? t('Connection') : t('Databases'), icon: 'database' },
+        { id: 'monitor', label: t('Logs and status'), icon: 'activity' },
+    ]
     const dropUser = useAction((user: string) => api('DELETE', `${path}/users/${user}`))
     // Fetched with the page, so that copying works on the first click.
     const passwords = useQuery({
@@ -121,6 +130,18 @@ function ServerDetails({ server }: { server: Server }) {
                 </span>
             </div>
 
+            <div role="tablist" className="tabs tabs-border">
+                {tabs.map((tab) => {
+                    const active = (tab.id === 'monitor') === monitoring
+                    return (
+                        <button key={tab.id} type="button" role="tab" aria-selected={active} className={`tab gap-1.5 whitespace-nowrap ${active ? 'tab-active' : ''}`}
+                            onClick={() => setParams(tab.id === 'monitor' ? { tab: 'monitor' } : {}, { replace: true })}>
+                            <Icon name={tab.icon} className="text-base" />{tab.label}
+                        </button>
+                    )
+                })}
+            </div>
+            {monitoring ? <Monitor path={path} name={server.name} instances={1} /> : (<>
             {passwords.error && <Alert>{passwords.error.message}</Alert>}
             {server.engine === 'redis' ? <RedisConnection server={server} password={passwords.data?.default} /> : (<>
             <Section icon="database" title={t('Databases')} action={<Button kind="secondary" icon="plus" disabled={!server.ready} onClick={() => setDialog({ kind: 'database' })}>{t('New database')}</Button>}>
@@ -164,6 +185,7 @@ function ServerDetails({ server }: { server: Server }) {
                 )}
                 <Status action={dropUser} />
             </Section>
+            </>)}
             </>)}
 
             {dialog?.kind === 'database' && <NewDatabase server={server} onClose={close} />}

@@ -73,7 +73,7 @@ function Editor({ app }: { app: App }) {
             {tab === 'deploy' && <Deploy app={app} draft={edit} />}
             {tab === 'config' && <Config app={app} draft={edit} />}
             {tab === 'http' && <Http app={app} draft={edit} />}
-            {tab === 'monitor' && <Monitor app={app} />}
+            {tab === 'monitor' && <Monitor path={`/apps/${app.name}`} name={app.name} instances={app.instanceCount} />}
             {tab === 'danger' && <Danger app={app} />}
             {(dirty || save.error) && (
                 <div className="sticky bottom-20 z-10 sm:bottom-3 space-y-2 rounded-box border border-primary bg-base-100 p-3 shadow-xl">

@@ -19,6 +19,9 @@ paths:
     post: { summary: "Create a server {name, engine: postgres or redis, version}", responses: { "200": { description: OK } } }
   /api/v1/databases/{server}: { delete: { summary: Delete a server and its data, responses: { "200": { description: OK } } } }
   /api/v1/databases/{server}/passwords: { get: { summary: "Each user's password, as {user: password}", responses: { "200": { description: OK } } } }
+  /api/v1/databases/{server}/metrics: { get: { summary: Resource use of the server's container, responses: { "200": { description: OK, content: { application/json: { schema: { $ref: "#/components/schemas/AppMetrics" } } } } } } }
+  /api/v1/databases/{server}/runtime: { get: { summary: The server's instance and its history, responses: { "200": { description: OK } } } }
+  /api/v1/databases/{server}/logs: { get: { summary: "Recent output {logs}", responses: { "200": { description: OK } } } }
   /api/v1/databases/{server}/users: { post: { summary: "Create a user {name}", responses: { "200": { description: OK } } } }
   /api/v1/databases/{server}/users/{user}: { delete: { summary: Delete a user that owns nothing, responses: { "200": { description: OK } } } }
   /api/v1/databases/{server}/databases: { post: { summary: "Create a database {name, owner}", responses: { "200": { description: OK } } } }
