@@ -74,11 +74,29 @@ there are no backups.
 
 ```sh
 docker service logs -f sraakdock                      # logs
-docker service update --image sraakdock:NEW sraakdock # upgrade (--force for the same tag)
 docker exec $(docker ps -qf name=sraakdock.1) sraakdock reset-password
 docker exec $(docker ps -qf name=sraakdock.1) sraakdock reset-otp
 docker service update --env-add SRAAKDOCK_DEMO_ADMIN_IP=1.2.3.4 sraakdock # read-only demo
 ```
+
+### Upgrade
+
+On the main server, as root, in your checkout of this repository:
+
+```bash
+./scripts/upgrade.sh
+```
+
+It pulls the latest code, builds the image, backs up sraakdock's data to
+`/root/sraakdock-backups` and restarts only sraakdock. Apps and databases keep
+running. To go back to the version before:
+
+```bash
+./scripts/rollback.sh
+```
+
+Add the backup file that the upgrade printed to restore sraakdock's database too.
+The backup leaves out registry images, app volumes and database contents.
 
 State lives in `/sraakdock/data`. The encryption key is the Docker secret
 `sraakdock-key`, held by the swarm, so copying the directory alone does not
