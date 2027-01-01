@@ -6,20 +6,18 @@ import { TimeChart, type Line } from '../../chart'
 import { Alert, Card, Pill, Input, Terminal, bytes } from '../../ui'
 import { Tile, ceiling, percent, rate } from '../Resources'
 
+/** Another service whose logs sit beside the main one's. */
+export type LogSource = { label: string; path: string; name: string }
+
 /** path is the API path of an app or a database server. */
-export default function Monitor({ path, name, instances }: { path: string; name: string; instances: number }) {
+export default function Monitor({ path, name, instances, others = [] }: { path: string; name: string; instances: number; others?: LogSource[] }) {
     const { t } = useTranslation()
     const [search, setSearch] = useState('')
     const runtime = useQuery({ queryKey: ['runtime', path], queryFn: () => api<Runtime>('GET', `${path}/runtime`), refetchInterval: 4000 })
-    const logs = useQuery({ queryKey: ['logs', path], queryFn: () => api<{ logs: string }>('GET', `${path}/logs`), refetchInterval: 4000 })
-    const lines = (logs.data?.logs ?? '').split('\n').filter((l) => l.toLowerCase().includes(search.toLowerCase()))
     return (
         <>
             <Stats path={path} instances={instances} />
-            <Card icon="scroll" title={t('Logs')} actions={<Input placeholder={t('Search')} value={search} onChange={(e) => setSearch(e.target.value)} />}>
-                {logs.error && <Alert>{logs.error.message}</Alert>}
-                <Terminal follow title={`logs ${name}`}>{lines.join('\n') || t('No output.')}</Terminal>
-            </Card>
+            <Logs sources={[{ label: t('Main'), path: `${path}/logs`, name }, ...others]} search={search} onSearch={setSearch} />
             <Card icon="stack" title={t('Instances')}>
                 {runtime.data && <p className="text-sm">{runtime.data.running} / {runtime.data.desired} {t('running')}</p>}
                 <div className="overflow-x-auto"><table className="table table-sm">
@@ -36,6 +34,30 @@ export default function Monitor({ path, name, instances }: { path: string; name:
                 </table></div>
             </Card>
         </>
+    )
+}
+
+function Logs({ sources, search, onSearch }: { sources: LogSource[]; search: string; onSearch: (v: string) => void }) {
+    const { t } = useTranslation()
+    const [selected, setSelected] = useState(sources[0].path)
+    // A replica or PgBouncer may be removed while its tab is open.
+    const source = sources.find((s) => s.path === selected) ?? sources[0]
+    const logs = useQuery({ queryKey: ['logs', source.path], queryFn: () => api<{ logs: string }>('GET', source.path), refetchInterval: 4000 })
+    const lines = (logs.data?.logs ?? '').split('\n').filter((l) => l.toLowerCase().includes(search.toLowerCase()))
+    return (
+        <Card icon="scroll" title={t('Logs')} actions={<Input placeholder={t('Search')} value={search} onChange={(e) => onSearch(e.target.value)} />}>
+            {sources.length > 1 && (
+                <div role="tablist" className="tabs tabs-border">
+                    {sources.map((s) => (
+                        <button key={s.path} type="button" role="tab" aria-selected={s === source} onClick={() => setSelected(s.path)}
+                            className={`tab px-3 whitespace-nowrap ${s === source ? 'tab-active' : ''}`}>{s.label}</button>
+                    ))}
+                </div>
+            )}
+            {logs.error && <Alert>{logs.error.message}</Alert>}
+            {/* The key makes each tab start at its newest line. */}
+            <Terminal key={source.path} follow title={`logs ${source.name}`}>{lines.join('\n') || t('No output.')}</Terminal>
+        </Card>
     )
 }
 

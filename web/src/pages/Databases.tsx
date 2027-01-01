@@ -3,7 +3,7 @@ import { useState, type FormEvent, type ReactNode } from 'react'
 import { useTranslation } from 'react-i18next'
 import { Link, useNavigate, useParams, useSearchParams } from 'react-router-dom'
 import { api, type Databases, type Node } from '../api'
-import { Alert, Button, Card, CopyButton, bytes, Field, Icon, Input, Modal, Pill, Select, Status, Terminal, TextArea, useAction } from '../ui'
+import { Alert, Button, Card, CopyButton, bytes, Field, Icon, Input, Modal, Pill, Select, Status, TextArea, useAction } from '../ui'
 
 import Monitor from './app/Monitor'
 
@@ -156,9 +156,10 @@ function ServerDetails({ server }: { server: Server }) {
                 })}
             </div>
             {monitoring ? (<>
-                <Monitor path={path} name={server.name} instances={1} />
-                {server.replica && <ServiceLogs url={`${path}/replica/logs`} title={t('Replica logs')} name={`replica-${server.name}`} />}
-                {server.pooler && <ServiceLogs url={`${path}/pooler/logs`} title={t('PgBouncer logs')} name={`pool-${server.name}`} />}
+                <Monitor path={path} name={server.name} instances={1} others={[
+                    ...(server.replica ? [{ label: t('Replica'), path: `${path}/replica/logs`, name: `replica-${server.name}` }] : []),
+                    ...(server.pooler ? [{ label: 'PgBouncer', path: `${path}/pooler/logs`, name: `pool-${server.name}` }] : []),
+                ]} />
             </>) : (<>
             {passwords.error && <Alert>{passwords.error.message}</Alert>}
             {server.engine === 'redis' ? (<>
@@ -475,17 +476,6 @@ function PoolerSettings({ server, saved, onClose }: { server: Server; saved: Poo
                 <Status action={save} />
             </form>
         </Modal>
-    )
-}
-
-function ServiceLogs({ url, title, name }: { url: string; title: string; name: string }) {
-    const { t } = useTranslation()
-    const logs = useQuery({ queryKey: ['service-logs', url], queryFn: () => api<{ logs: string }>('GET', url), refetchInterval: 4000 })
-    return (
-        <Card icon="scroll" title={title}>
-            {logs.error && <Alert>{logs.error.message}</Alert>}
-            <Terminal follow title={`logs ${name}`}>{logs.data?.logs || t('No output.')}</Terminal>
-        </Card>
     )
 }
 
