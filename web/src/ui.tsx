@@ -1,3 +1,4 @@
+import { api } from './api'
 // React components over daisyUI classes.
 import { useMutation } from '@tanstack/react-query'
 import { useState, useEffect, useLayoutEffect, useRef, type ButtonHTMLAttributes, InputHTMLAttributes, ReactNode, SelectHTMLAttributes, TextareaHTMLAttributes } from 'react'
@@ -194,6 +195,30 @@ export function Modal({ title, icon, onClose, children }: { title: ReactNode; ic
             </div>
             <form method="dialog" className="modal-backdrop"><button aria-label={t('Close')} /></form>
         </dialog>
+    )
+}
+
+/** A button that restarts a service once confirmed. path is the API path of an app or a database server. */
+export function Restart({ path, warning, disabled }: { path: string; warning: string; disabled?: boolean }) {
+    const { t } = useTranslation()
+    const [open, setOpen] = useState(false)
+    return (
+        <>
+            <Button kind="secondary" icon="arrow-clockwise" disabled={disabled} onClick={() => setOpen(true)}>{t('Restart')}</Button>
+            {open && <RestartDialog path={path} warning={warning} onClose={() => setOpen(false)} />}
+        </>
+    )
+}
+
+function RestartDialog({ path, warning, onClose }: { path: string; warning: string; onClose: () => void }) {
+    const { t } = useTranslation()
+    const restart = useAction(() => api('POST', `${path}/restart`), onClose)
+    return (
+        <Modal icon="arrow-clockwise" title={t('Restart')} onClose={onClose}>
+            <p className="text-sm opacity-70">{warning}</p>
+            <Button icon="arrow-clockwise" className="w-full" disabled={restart.busy} onClick={() => restart.run()}>{t('Restart')}</Button>
+            <Status action={restart} />
+        </Modal>
     )
 }
 

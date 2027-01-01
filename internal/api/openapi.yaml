@@ -21,15 +21,16 @@ paths:
   /api/v1/databases/{server}/passwords: { get: { summary: "Each user's password, as {user: password}", responses: { "200": { description: OK } } } }
   /api/v1/databases/{server}/metrics: { get: { summary: Resource use of the server's container, responses: { "200": { description: OK, content: { application/json: { schema: { $ref: "#/components/schemas/AppMetrics" } } } } } } }
   /api/v1/databases/{server}/runtime: { get: { summary: The server's instance and its history, responses: { "200": { description: OK } } } }
-  /api/v1/databases/{server}/logs: { get: { summary: "Recent output {logs}", responses: { "200": { description: OK } } } }
+  /api/v1/databases/{server}/restart: { post: { summary: Restart a database server, responses: { "200": { description: OK } } } }
+  /api/v1/databases/{server}/logs: { get: { summary: "Recent output {logs, instances, stopped}; ?instance= picks one, otherwise all live ones", responses: { "200": { description: OK } } } }
   /api/v1/databases/{server}/pooler:
     put: { summary: Enable PgBouncer or change its settings, requestBody: { content: { application/json: { schema: { $ref: "#/components/schemas/Pooler" } } } }, responses: { "200": { description: OK } } }
     delete: { summary: Disable PgBouncer, responses: { "200": { description: OK } } }
-  /api/v1/databases/{server}/pooler/logs: { get: { summary: "PgBouncer's recent output {logs}", responses: { "200": { description: OK } } } }
+  /api/v1/databases/{server}/pooler/logs: { get: { summary: "PgBouncer's recent output {logs, instances, stopped}; ?instance= picks one, otherwise all live ones", responses: { "200": { description: OK } } } }
   /api/v1/databases/{server}/replica:
     post: { summary: "Start a PostgreSQL read replica on another node {nodeId}", responses: { "200": { description: OK } } }
     delete: { summary: Remove the read replica, responses: { "200": { description: OK } } }
-  /api/v1/databases/{server}/replica/logs: { get: { summary: "The replica's recent output {logs}", responses: { "200": { description: OK } } } }
+  /api/v1/databases/{server}/replica/logs: { get: { summary: "The replica's recent output {logs, instances, stopped}; ?instance= picks one, otherwise all live ones", responses: { "200": { description: OK } } } }
   /api/v1/databases/{server}/users: { post: { summary: "Create a user {name}", responses: { "200": { description: OK } } } }
   /api/v1/databases/{server}/users/{user}: { delete: { summary: Delete a user that owns nothing, responses: { "200": { description: OK } } } }
   /api/v1/databases/{server}/databases: { post: { summary: "Create a database {name, owner}", responses: { "200": { description: OK } } } }
@@ -97,7 +98,8 @@ paths:
   /api/v1/apps/{name}/builds: { get: { summary: Build history, responses: { "200": { description: OK, content: { application/json: { schema: { type: array, items: { $ref: "#/components/schemas/Build" } } } } } } } }
   /api/v1/apps/{name}/builds/{version}: { get: { summary: A build and its log, responses: { "200": { description: "{build, log}" } } } }
   /api/v1/apps/{name}/rollback: { post: { summary: "Redeploy {version}", responses: { "200": { description: OK } } } }
-  /api/v1/apps/{name}/logs: { get: { summary: Recent app output, responses: { "200": { description: "{logs}" } } } }
+  /api/v1/apps/{name}/restart: { post: { summary: Restart every instance without rebuilding, responses: { "200": { description: OK } } } }
+  /api/v1/apps/{name}/logs: { get: { summary: "Recent app output {logs, instances, stopped}; ?instance= picks one, otherwise all live ones", responses: { "200": { description: "{logs}" } } } }
   /api/v1/apps/{name}/runtime:
     get: { summary: Instance counts and tasks, responses: { "200": { description: OK, content: { application/json: { schema: { $ref: "#/components/schemas/Runtime" } } } } } }
   /api/v1/webhooks/{name}: { post: { summary: "Git push webhook (?token=)", responses: { "200": { description: OK } } } }

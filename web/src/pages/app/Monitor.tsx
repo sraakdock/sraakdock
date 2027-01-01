@@ -9,6 +9,9 @@ import { Tile, ceiling, percent, rate } from '../Resources'
 /** Another service whose logs sit beside the main one's. */
 export type LogSource = { label: string; path: string; name: string }
 
+type Instance = { id: string; slot: number; state: string; live: boolean; time: string }
+type Output = { logs: string; instances: Instance[]; stopped: boolean }
+
 /** path is the API path of an app or a database server. */
 export default function Monitor({ path, name, instances, others = [] }: { path: string; name: string; instances: number; others?: LogSource[] }) {
     const { t } = useTranslation()
@@ -42,7 +45,24 @@ function Logs({ sources, search, onSearch }: { sources: LogSource[]; search: str
     const [selected, setSelected] = useState(sources[0].path)
     // A replica or PgBouncer may be removed while its tab is open.
     const source = sources.find((s) => s.path === selected) ?? sources[0]
-    const logs = useQuery({ queryKey: ['logs', source.path], queryFn: () => api<{ logs: string }>('GET', source.path), refetchInterval: 4000 })
+    // Empty means every live instance. A choice belongs to the tab it was made on.
+    const [picked, setPicked] = useState({ path: '', id: '' })
+    const instance = picked.path === source.path ? picked.id : ''
+    const logs = useQuery({
+        queryKey: ['logs', source.path, instance],
+        queryFn: () => api<Output>('GET', instance ? `${source.path}?instance=${instance}` : source.path),
+        refetchInterval: 4000,
+        // Keeps the list of instances in place while another one loads.
+        placeholderData: (previous, query) => (query?.queryKey[1] === source.path ? previous : undefined),
+    })
+    const instances = logs.data?.instances ?? []
+    // An instance may age out of the history while it is selected.
+    const shown = instances.some((i) => i.id === instance) ? instance : ''
+    const describe = (i: Instance) => [
+        `${t('Instance')} ${i.slot}`,
+        i.state !== 'running' && i.state,
+        !i.live && new Date(i.time).toLocaleTimeString(),
+    ].filter(Boolean).join(' · ')
     const lines = (logs.data?.logs ?? '').split('\n').filter((l) => l.toLowerCase().includes(search.toLowerCase()))
     return (
         <Card icon="scroll" title={t('Logs')} actions={<Input placeholder={t('Search')} value={search} onChange={(e) => onSearch(e.target.value)} />}>
@@ -54,9 +74,21 @@ function Logs({ sources, search, onSearch }: { sources: LogSource[]; search: str
                     ))}
                 </div>
             )}
+            {instances.length > 1 && (
+                <select aria-label={t('Instance')} className="select select-sm w-full sm:w-auto" value={shown}
+                    onChange={(e) => setPicked({ path: source.path, id: e.target.value })}>
+                    <option value="">{t('All live instances')}</option>
+                    {[true, false].map((live) => instances.some((i) => i.live === live) && (
+                        <optgroup key={String(live)} label={live ? t('Live') : t('Previous')}>
+                            {instances.filter((i) => i.live === live).map((i) => <option key={i.id} value={i.id}>{describe(i)}</option>)}
+                        </optgroup>
+                    ))}
+                </select>
+            )}
             {logs.error && <Alert>{logs.error.message}</Alert>}
-            {/* The key makes each tab start at its newest line. */}
-            <Terminal key={source.path} follow title={`logs ${source.name}`}>{lines.join('\n') || t('No output.')}</Terminal>
+            {!shown && logs.data?.stopped && <p className="text-sm opacity-70">{t('No live output yet. Showing the last stopped instance.')}</p>}
+            {/* The key makes each view start at its newest line. */}
+            <Terminal key={`${source.path} ${shown}`} follow title={`logs ${source.name}`}>{lines.join('\n') || t('No output.')}</Terminal>
         </Card>
     )
 }

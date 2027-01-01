@@ -238,8 +238,10 @@ func (s *Server) routes() []route {
 			return ok(c.RemoveReplica(r.Context(), r.PathValue("server")))
 		}},
 		{"GET /api/v1/databases/{server}/replica/logs", sessionAuth, func(_ http.ResponseWriter, r *http.Request) (any, error) {
-			logs, err := c.ReplicaLogs(r.Context(), r.PathValue("server"))
-			return map[string]string{"logs": logs}, err
+			return c.ReplicaLogs(r.Context(), r.PathValue("server"), r.URL.Query().Get("instance"))
+		}},
+		{"POST /api/v1/databases/{server}/restart", sessionAuth, func(_ http.ResponseWriter, r *http.Request) (any, error) {
+			return ok(c.RestartDatabase(r.Context(), r.PathValue("server")))
 		}},
 		{"DELETE /api/v1/databases/{server}", sessionAuth, func(_ http.ResponseWriter, r *http.Request) (any, error) {
 			return ok(c.DeleteDatabaseServer(r.Context(), r.PathValue("server")))
@@ -276,8 +278,7 @@ func (s *Server) routes() []route {
 			return c.DatabaseRuntime(r.Context(), r.PathValue("server"))
 		}},
 		{"GET /api/v1/databases/{server}/logs", sessionAuth, func(_ http.ResponseWriter, r *http.Request) (any, error) {
-			logs, err := c.DatabaseLogs(r.Context(), r.PathValue("server"))
-			return map[string]string{"logs": logs}, err
+			return c.DatabaseLogs(r.Context(), r.PathValue("server"), r.URL.Query().Get("instance"))
 		}},
 		{"PUT /api/v1/databases/{server}/pooler", sessionAuth, func(w http.ResponseWriter, r *http.Request) (any, error) {
 			q, err := decode[model.Pooler](w, r)
@@ -290,8 +291,7 @@ func (s *Server) routes() []route {
 			return ok(c.RemovePooler(r.Context(), r.PathValue("server")))
 		}},
 		{"GET /api/v1/databases/{server}/pooler/logs", sessionAuth, func(_ http.ResponseWriter, r *http.Request) (any, error) {
-			logs, err := c.PoolerLogs(r.Context(), r.PathValue("server"))
-			return map[string]string{"logs": logs}, err
+			return c.PoolerLogs(r.Context(), r.PathValue("server"), r.URL.Query().Get("instance"))
 		}},
 		{"GET /api/v1/databases/{server}/passwords", sessionAuth, func(_ http.ResponseWriter, r *http.Request) (any, error) {
 			return c.DatabasePasswords(r.PathValue("server"))
@@ -442,6 +442,9 @@ func (s *Server) routes() []route {
 			}
 			return s.appViewByName(app(r))
 		}},
+		{"POST /api/v1/apps/{name}/restart", sessionAuth, func(_ http.ResponseWriter, r *http.Request) (any, error) {
+			return ok(c.RestartApp(r.Context(), app(r)))
+		}},
 		{"POST /api/v1/apps/{name}/rename", sessionAuth, func(w http.ResponseWriter, r *http.Request) (any, error) {
 			q, err := decode[struct {
 				NewName string `json:"newName"`
@@ -521,8 +524,7 @@ func (s *Server) routes() []route {
 			return ok(c.Rollback(r.Context(), app(r), q.Version))
 		}},
 		{"GET /api/v1/apps/{name}/logs", sessionAuth, func(_ http.ResponseWriter, r *http.Request) (any, error) {
-			logs, err := c.AppLogs(r.Context(), app(r))
-			return map[string]string{"logs": logs}, err
+			return c.AppLogs(r.Context(), app(r), r.URL.Query().Get("instance"))
 		}},
 		{"GET /api/v1/apps/{name}/runtime", sessionAuth, func(_ http.ResponseWriter, r *http.Request) (any, error) {
 			return c.Runtime(r.Context(), app(r))

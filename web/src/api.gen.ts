@@ -438,6 +438,40 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/databases/{server}/restart": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Restart a database server */
+        post: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/databases/{server}/logs": {
         parameters: {
             query?: never;
@@ -445,7 +479,7 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        /** Recent output {logs} */
+        /** Recent output {logs, instances, stopped}; ?instance= picks one, otherwise all live ones */
         get: {
             parameters: {
                 query?: never;
@@ -535,7 +569,7 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        /** PgBouncer's recent output {logs} */
+        /** PgBouncer's recent output {logs, instances, stopped}; ?instance= picks one, otherwise all live ones */
         get: {
             parameters: {
                 query?: never;
@@ -621,7 +655,7 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        /** The replica's recent output {logs} */
+        /** The replica's recent output {logs, instances, stopped}; ?instance= picks one, otherwise all live ones */
         get: {
             parameters: {
                 query?: never;
@@ -2260,6 +2294,40 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/apps/{name}/restart": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Restart every instance without rebuilding */
+        post: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/apps/{name}/logs": {
         parameters: {
             query?: never;
@@ -2267,7 +2335,7 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        /** Recent app output */
+        /** Recent app output {logs, instances, stopped}; ?instance= picks one, otherwise all live ones */
         get: {
             parameters: {
                 query?: never;

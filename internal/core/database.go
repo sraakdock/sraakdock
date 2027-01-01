@@ -12,6 +12,7 @@ import (
 
 	"github.com/moby/moby/api/types/mount"
 	"github.com/moby/moby/api/types/swarm"
+	"github.com/sraakdock/sraakdock/internal/docker"
 	"github.com/sraakdock/sraakdock/internal/model"
 	"github.com/sraakdock/sraakdock/internal/secure"
 	"github.com/sraakdock/sraakdock/internal/store"
@@ -342,11 +343,11 @@ func (c *Core) DatabaseRuntime(ctx context.Context, server string) (*Runtime, er
 	return c.serviceRuntime(ctx, DatabaseHost(server), 1)
 }
 
-func (c *Core) DatabaseLogs(ctx context.Context, server string) (string, error) {
+func (c *Core) DatabaseLogs(ctx context.Context, server, instance string) (*docker.ServiceOutput, error) {
 	if _, err := c.DatabaseServer(server); err != nil {
-		return "", err
+		return nil, err
 	}
-	return c.serviceLogs(ctx, DatabaseHost(server))
+	return c.serviceLogs(ctx, DatabaseHost(server), instance)
 }
 
 // DeleteDatabaseServer removes a server together with all of its data.

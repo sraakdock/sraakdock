@@ -15,6 +15,7 @@ import (
 	"github.com/moby/moby/api/types/swarm"
 	"github.com/moby/moby/client"
 	"github.com/sraakdock/sraakdock/internal/config"
+	"github.com/sraakdock/sraakdock/internal/docker"
 	"github.com/sraakdock/sraakdock/internal/model"
 	"github.com/sraakdock/sraakdock/internal/secure"
 	"github.com/sraakdock/sraakdock/internal/store"
@@ -724,17 +725,17 @@ func (c *Core) serviceRuntime(ctx context.Context, service string, desired uint6
 	return r, nil
 }
 
-func (c *Core) AppLogs(ctx context.Context, app string) (string, error) {
+func (c *Core) AppLogs(ctx context.Context, app, instance string) (*docker.ServiceOutput, error) {
 	if _, err := c.App(app); err != nil {
-		return "", err
+		return nil, err
 	}
-	return c.serviceLogs(ctx, config.AppPrefix+app)
+	return c.serviceLogs(ctx, config.AppPrefix+app, instance)
 }
 
-func (c *Core) serviceLogs(ctx context.Context, service string) (string, error) {
+func (c *Core) serviceLogs(ctx context.Context, service, instance string) (*docker.ServiceOutput, error) {
 	ctx, cancel := context.WithTimeout(ctx, 15*time.Second)
 	defer cancel()
-	return c.Docker.Logs(ctx, service, c.Cfg.LogLines)
+	return c.Docker.Logs(ctx, service, instance, c.Cfg.LogLines)
 }
 
 // SaveProject creates (empty ID) or updates a project.

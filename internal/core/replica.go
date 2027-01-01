@@ -8,6 +8,7 @@ import (
 
 	"github.com/moby/moby/api/types/mount"
 	"github.com/moby/moby/api/types/swarm"
+	"github.com/sraakdock/sraakdock/internal/docker"
 	"github.com/sraakdock/sraakdock/internal/model"
 	"github.com/sraakdock/sraakdock/internal/secure"
 )
@@ -116,13 +117,13 @@ func (c *Core) ReplicaState(ctx context.Context, s *model.DatabaseServer) (bool,
 	return true, max(n, 0)
 }
 
-func (c *Core) ReplicaLogs(ctx context.Context, server string) (string, error) {
+func (c *Core) ReplicaLogs(ctx context.Context, server, instance string) (*docker.ServiceOutput, error) {
 	s, err := c.DatabaseServer(server)
 	if err != nil {
-		return "", err
+		return nil, err
 	}
 	if s.Replica == nil {
-		return "", NotFound("there is no read replica")
+		return nil, NotFound("there is no read replica")
 	}
-	return c.serviceLogs(ctx, ReplicaHost(server))
+	return c.serviceLogs(ctx, ReplicaHost(server), instance)
 }

@@ -3,7 +3,7 @@ import { useState, type FormEvent, type ReactNode } from 'react'
 import { useTranslation } from 'react-i18next'
 import { Link, useNavigate, useParams, useSearchParams } from 'react-router-dom'
 import { api, type Databases, type Node } from '../api'
-import { Alert, Button, Card, CopyButton, bytes, Field, Icon, Input, Modal, Pill, Select, Status, TextArea, useAction } from '../ui'
+import { Restart, Alert, Button, Card, CopyButton, bytes, Field, Icon, Input, Modal, Pill, Select, Status, TextArea, useAction } from '../ui'
 
 import Monitor from './app/Monitor'
 
@@ -135,7 +135,10 @@ function ServerDetails({ server }: { server: Server }) {
         <>
             <div className="flex flex-wrap items-center justify-between gap-2">
                 <h1 className="flex min-w-0 items-center gap-2 text-xl font-bold"><Icon name="database" className="text-primary" /><span className="truncate font-mono">{server.name}</span></h1>
-                <Button kind="ghost" icon="trash" onClick={() => setDialog({ kind: 'delete' })}>{t('Delete server')}</Button>
+                <div className="flex gap-2">
+                    <Restart path={path} warning={t('Connections drop until the server is back.')} />
+                    <Button kind="ghost" icon="trash" onClick={() => setDialog({ kind: 'delete' })}>{t('Delete server')}</Button>
+                </div>
             </div>
             <div className="flex flex-wrap items-center gap-2">
                 <Badges server={server} />

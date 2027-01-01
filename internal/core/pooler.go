@@ -9,6 +9,7 @@ import (
 
 	"github.com/moby/moby/api/types/swarm"
 	"github.com/sraakdock/sraakdock/internal/config"
+	"github.com/sraakdock/sraakdock/internal/docker"
 	"github.com/sraakdock/sraakdock/internal/model"
 )
 
@@ -150,13 +151,13 @@ func (c *Core) PoolerReady(ctx context.Context, server string) bool {
 	return err == nil
 }
 
-func (c *Core) PoolerLogs(ctx context.Context, server string) (string, error) {
+func (c *Core) PoolerLogs(ctx context.Context, server, instance string) (*docker.ServiceOutput, error) {
 	s, err := c.DatabaseServer(server)
 	if err != nil {
-		return "", err
+		return nil, err
 	}
 	if s.Pooler == nil {
-		return "", NotFound("PgBouncer is not enabled")
+		return nil, NotFound("PgBouncer is not enabled")
 	}
-	return c.serviceLogs(ctx, PoolerHost(server))
+	return c.serviceLogs(ctx, PoolerHost(server), instance)
 }

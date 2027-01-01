@@ -127,29 +127,8 @@ func (d *Docker) Exec(ctx context.Context, service string, cmd ...string) (strin
 	return d.Output(ctx, append([]string{"exec", list.Items[0].ID}, cmd...)...)
 }
 
-// Logs returns the last lines of a service's output.
-func (d *Docker) Logs(ctx context.Context, service string, lines int) (string, error) {
-	svc, err := d.Service(ctx, service)
-	if err != nil {
-		return "", err
-	}
-	if svc == nil {
-		return "", errors.New("service does not exist")
-	}
-	r, err := d.API.ServiceLogs(ctx, svc.ID, client.ServiceLogsOptions{
-		ShowStdout: true, ShowStderr: true, Timestamps: true, Tail: fmt.Sprint(lines),
-	})
-	if err != nil {
-		return "", err
-	}
-	defer r.Close()
-	out, err := demux(r)
-	return newest(out, lines), err
-}
-
-// newest returns the last n lines in time order. Docker returns a service's logs
-// container by container, replaced ones included, so the latest lines are not
-// necessarily at the end. Each line starts with a fixed width timestamp.
+// newest returns the last n lines in time order, as output joined from several
+// instances is not. Each line starts with a fixed width timestamp.
 func newest(logs string, n int) string {
 	all := strings.SplitAfter(logs, "\n")
 	if all[len(all)-1] == "" {
