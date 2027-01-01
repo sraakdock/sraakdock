@@ -44,6 +44,15 @@ type App struct {
 	RedirectCode                      int
 	Websocket                         bool
 	Servers                           []Server
+	CORS                              *CORS
+}
+
+// CORS holds checked values that are written into the config as they are.
+type CORS struct {
+	Pattern                  string // matches the allowed origins
+	AnyOrigin, Credentials   bool
+	Methods, Headers, Expose string
+	MaxAge                   int
 }
 
 func Render(tmpl string, data any) (string, error) {

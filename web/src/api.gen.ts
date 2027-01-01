@@ -2948,6 +2948,15 @@ export interface components {
                 missing: string[];
             }[];
         };
+        CORS: {
+            enabled: boolean;
+            origins: string[];
+            methods: string[];
+            headers: string[];
+            exposedHeaders: string[];
+            credentials: boolean;
+            maxAge: number;
+        };
         Domain: {
             domain: string;
             ssl: boolean;
@@ -2986,6 +2995,7 @@ export interface components {
             nginxTemplate: string;
             serviceOverride: string;
             dynamicDomains: components["schemas"]["DynamicDomains"];
+            cors: null | components["schemas"]["CORS"];
         };
         AppUpdate: components["schemas"]["AppConfig"] & {
             basicAuth: null | {

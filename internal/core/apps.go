@@ -113,6 +113,7 @@ type AppUpdate struct {
 	DynamicDomains    model.DynamicDomains `json:"dynamicDomains"`
 	RedirectDomain    string               `json:"redirectDomain"`
 	RedirectCode      int                  `json:"redirectCode"`
+	CORS              *model.CORS          `json:"cors"`
 	NginxTemplate     string               `json:"nginxTemplate"`
 	ServiceOverride   string               `json:"serviceOverride"`
 	BasicAuth         *struct {
@@ -237,6 +238,11 @@ func (c *Core) UpdateApp(ctx context.Context, name string, u AppUpdate) (*model.
 	a.EnvVars, a.Volumes, a.Ports = env, nonNil(u.Volumes), nonNil(u.Ports)
 	a.EnvInBuild = u.EnvInBuild
 	a.RedirectDomain, a.RedirectCode = u.RedirectDomain, u.RedirectCode
+	cors, err := cleanCORS(u.CORS)
+	if err != nil {
+		return nil, err
+	}
+	a.CORS = cors
 	a.DynamicDomains = u.DynamicDomains
 	if !a.DynamicDomains.Enabled {
 		a.Domains = slices.DeleteFunc(slices.Clone(a.Domains), func(d model.Domain) bool { return d.Dynamic })

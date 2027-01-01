@@ -128,7 +128,7 @@ func (c *Core) proxyFiles() (map[string]string, error) {
 func (c *Core) appProxy(s model.Settings, a *model.App) (proxy.App, error) {
 	view := proxy.App{
 		Name: a.Name, Upstream: fmt.Sprintf("%s%s:%d", config.AppPrefix, a.Name, a.ContainerHTTPPort),
-		WebRoot: c.Cfg.Data("webroot"), Websocket: a.Websocket, RedirectCode: a.RedirectCode,
+		WebRoot: c.Cfg.Data("webroot"), Websocket: a.Websocket, RedirectCode: a.RedirectCode, CORS: corsView(a.CORS),
 	}
 	if a.BasicAuth != nil {
 		view.AuthFile = c.Cfg.Data("nginx", "auth", a.Name+".htpasswd")

@@ -41,6 +41,17 @@ type DynamicDomains struct {
 	Interval string `json:"interval"` // such as 60s, 10m, 1h or 1d
 }
 
+// CORS lets pages of other origins call an app. nginx answers for the app.
+type CORS struct {
+	Enabled        bool     `json:"enabled"`
+	Origins        []string `json:"origins"` // "*", or such as https://a.com or https://*.a.com
+	Methods        []string `json:"methods"`
+	Headers        []string `json:"headers"` // allowed request headers; empty allows what is asked
+	ExposedHeaders []string `json:"exposedHeaders"`
+	Credentials    bool     `json:"credentials"`
+	MaxAge         int      `json:"maxAge"` // seconds a browser may remember a preflight
+}
+
 type BasicAuth struct {
 	User         string `json:"user"`
 	PasswordHash string `json:"passwordHash"`
@@ -77,6 +88,7 @@ type App struct {
 	RedirectDomain    string         `json:"redirectDomain"`
 	RedirectCode      int            `json:"redirectCode"`
 	BasicAuth         *BasicAuth     `json:"basicAuth,omitempty"`
+	CORS              *CORS          `json:"cors"`
 	NginxTemplate     string         `json:"nginxTemplate"`
 	ServiceOverride   string         `json:"serviceOverride"`
 	DeployToken       string         `json:"deployToken"`

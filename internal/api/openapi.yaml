@@ -194,12 +194,13 @@ components:
         inputs: { type: object, additionalProperties: { type: string } }
         public: { type: object, additionalProperties: { type: boolean } }
     ImportStatus: { type: object, required: [id, log, done, error, apps], properties: { id: { type: string }, log: { type: array, items: { type: string } }, done: { type: boolean }, error: { type: string }, apps: { type: array, items: { type: object, required: [name, missing], properties: { name: { type: string }, missing: { type: array, items: { type: string } } } } } } }
+    CORS: { type: object, required: [enabled, origins, methods, headers, exposedHeaders, credentials, maxAge], properties: { enabled: { type: boolean }, origins: { type: array, items: { type: string } }, methods: { type: array, items: { type: string } }, headers: { type: array, items: { type: string } }, exposedHeaders: { type: array, items: { type: string } }, credentials: { type: boolean }, maxAge: { type: integer } } }
     Domain: { type: object, required: [domain, ssl], properties: { domain: { type: string }, ssl: { type: boolean }, dynamic: { type: boolean } } }
     DynamicDomains: { type: object, required: [enabled, path, interval], properties: { enabled: { type: boolean }, path: { type: string }, interval: { type: string, description: "60s, 10m, 1h or 1d" } } }
     DynamicStatus: { type: object, required: [lastFetch, error, domains], properties: { lastFetch: { type: string }, error: { type: string }, domains: { type: array, items: { type: object, required: [domain, ssl, error], properties: { domain: { type: string }, ssl: { type: boolean }, error: { type: string } } } } } }
     AppConfig:
       type: object
-      required: [projectId, description, tags, instanceCount, notExposed, containerHttpPort, websocket, nodeId, envVars, envInBuild, volumes, ports, redirectDomain, redirectCode, nginxTemplate, serviceOverride, dynamicDomains]
+      required: [projectId, description, tags, instanceCount, notExposed, containerHttpPort, websocket, nodeId, envVars, envInBuild, volumes, ports, redirectDomain, redirectCode, nginxTemplate, serviceOverride, dynamicDomains, cors]
       properties:
         projectId: { type: string }
         description: { type: string }
@@ -218,6 +219,7 @@ components:
         nginxTemplate: { type: string }
         serviceOverride: { type: string }
         dynamicDomains: { $ref: "#/components/schemas/DynamicDomains" }
+        cors: { oneOf: [ { type: "null" }, { $ref: "#/components/schemas/CORS" } ] }
     AppUpdate:
       allOf:
         - { $ref: "#/components/schemas/AppConfig" }

@@ -5,6 +5,7 @@ import { api, type App, type Node } from '../../api'
 import { Button, Card, Check, Field, Pill, Status, useAction, Input, Select, TextArea, Icon, CopyButton } from '../../ui'
 import type { Draft } from '../AppPage'
 import DynamicDomains from './DynamicDomains'
+import Cors from './Cors'
 
 export default function Http({ app, draft }: { app: App; draft: Draft }) {
     const { t } = useTranslation()
@@ -64,6 +65,8 @@ export default function Http({ app, draft }: { app: App; draft: Draft }) {
                     </Field>
                 </div>
             </Card>
+
+            <Cors draft={draft} />
 
             <Card icon="lock-key" title={t('Password protection')}>
                 <Check label={t('Require a user name and password')} checked={!!v.basicAuth}

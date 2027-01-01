@@ -31,11 +31,52 @@ server {
     set $upstream http://{{$.Upstream}};
 
     location /.well-known/ { root {{$.WebRoot}}; }
+{{- if and $.CORS (not .RedirectTo)}}
+{{- with $.CORS}}
+
+    set $cors_origin "";
+    set $cors_credentials "";
+{{- if .AnyOrigin}}
+    set $cors_origin "*";
+{{- else}}
+    if ($http_origin ~* "{{.Pattern}}") {
+        set $cors_origin $http_origin;
+{{- if .Credentials}}
+        set $cors_credentials "true";
+{{- end}}
+    }
+{{- end}}
+    set $cors_request "$request_method:$http_access_control_request_method";
+{{- end}}
+{{- end}}
 
     location / {
 {{- if .RedirectTo}}
         return {{$.RedirectCode}} {{.RedirectTo}}$request_uri;
 {{- else}}
+{{- with $.CORS}}
+        # Preflights are answered here, before any password is asked for.
+        add_header Access-Control-Allow-Origin $cors_origin always;
+        add_header Access-Control-Allow-Credentials $cors_credentials always;
+        add_header Access-Control-Allow-Methods "{{.Methods}}" always;
+        add_header Access-Control-Allow-Headers {{if .Headers}}"{{.Headers}}"{{else}}$http_access_control_request_headers{{end}} always;
+{{- if .Expose}}
+        add_header Access-Control-Expose-Headers "{{.Expose}}" always;
+{{- end}}
+{{- if .MaxAge}}
+        add_header Access-Control-Max-Age {{.MaxAge}} always;
+{{- end}}
+        add_header Vary Origin always;
+        proxy_hide_header Access-Control-Allow-Origin;
+        proxy_hide_header Access-Control-Allow-Credentials;
+        proxy_hide_header Access-Control-Allow-Methods;
+        proxy_hide_header Access-Control-Allow-Headers;
+        proxy_hide_header Access-Control-Expose-Headers;
+        proxy_hide_header Access-Control-Max-Age;
+        if ($cors_request ~ "^OPTIONS:.") {
+            return 204;
+        }
+{{- end}}
 {{- if $.AuthFile}}
         auth_basic "Restricted";
         auth_basic_user_file {{$.AuthFile}};
