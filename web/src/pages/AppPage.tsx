@@ -2,7 +2,7 @@ import { useQuery } from '@tanstack/react-query'
 import { useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import { Link, useNavigate, useParams, useSearchParams } from 'react-router-dom'
-import { api, type App, type AppUpdate } from '../api'
+import { api, type App, type AppUpdate, mainAddress } from '../api'
 import { Alert, Button, Card, Check, Modal, Status, useAction, Input, Icon } from '../ui'
 import Config from './app/Config'
 import Deploy from './app/Deploy'
@@ -55,9 +55,9 @@ function Editor({ app }: { app: App }) {
         <>
             <div className="flex flex-wrap items-baseline justify-between gap-2">
                 <h1 className="text-xl font-semibold"><Icon name="cube" className="mr-2 align-middle text-primary" /><Link to="/" className="opacity-50">~/apps/</Link>{app.name}</h1>
-                {app.defaultDomain && !app.notExposed && (
+                {mainAddress(app).domain && !app.notExposed && (
                     <a className="text-sm link link-primary font-mono" target="_blank" rel="noreferrer"
-                        href={`${app.subdomainSsl ? 'https' : 'http'}://${app.defaultDomain}`}>{app.defaultDomain}</a>
+                        href={mainAddress(app).url}>{mainAddress(app).domain}</a>
                 )}
             </div>
             <div role="tablist" className="tabs tabs-border grid grid-cols-5 sm:flex">

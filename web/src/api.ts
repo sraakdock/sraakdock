@@ -44,3 +44,10 @@ export async function api<T = unknown>(method: string, path: string, body?: unkn
 }
 export type DynamicStatus = S['DynamicStatus']
 export type Databases = S['Databases']
+
+// The address to show and open for an app: the domain all others redirect to, else its subdomain.
+export function mainAddress(a: App) {
+    const domain = a.redirectDomain || a.defaultDomain
+    const secure = domain === a.defaultDomain ? a.subdomainSsl : a.domains.some((d) => d.domain === domain && d.ssl)
+    return { domain, secure, url: `${secure ? 'https' : 'http'}://${domain}` }
+}

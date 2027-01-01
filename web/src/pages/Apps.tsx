@@ -2,7 +2,7 @@ import { useQuery } from '@tanstack/react-query'
 import { useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import { Link } from 'react-router-dom'
-import { api, type App, type Project } from '../api'
+import { api, type App, type Project, mainAddress } from '../api'
 import { Alert, Button, Check, Field, Icon, Input, Modal, Select, Status, useAction } from '../ui'
 
 /** Projects in tree order with their full path as the label. */
@@ -200,7 +200,7 @@ function AppCard({ app: a, actions }: { app: App; actions: Actions }) {
         : !a.deployedVersion ? ['status-neutral', t('Not deployed')]
         : a.instanceCount === 0 ? ['status-neutral', t('stopped')]
         : ['status-success', `v${a.deployedVersion}`]
-    const secure = a.subdomainSsl
+    const { domain, secure, url } = mainAddress(a)
     return (
         // The name's link covers the card; the other controls sit above it.
         <li className={`relative flex flex-col gap-2 rounded-box border bg-base-100 p-3 transition-colors hover:border-primary ${picked ? 'border-primary bg-primary/10' : 'border-base-300'}`}>
@@ -214,7 +214,7 @@ function AppCard({ app: a, actions }: { app: App; actions: Actions }) {
                     ) : (
                         <Link to={`/apps/${a.name}`} className="block truncate font-mono font-bold after:absolute after:inset-0 after:z-[1]">{a.name}</Link>
                     )}
-                    <div className="truncate text-xs opacity-60">{a.description || (a.notExposed ? t('Internal service') : a.defaultDomain)}</div>
+                    <div className="truncate text-xs opacity-60">{a.description || (a.notExposed ? t('Internal service') : domain)}</div>
                 </div>
                 {picking && <input type="checkbox" readOnly tabIndex={-1} className="checkbox checkbox-sm checkbox-primary" checked={picked} aria-label={a.name} />}
             </div>
@@ -225,9 +225,9 @@ function AppCard({ app: a, actions }: { app: App; actions: Actions }) {
                 <span className="flex items-center gap-1.5"><span className={`status ${tone}`} />{state}</span>
                 <span className="flex items-center gap-1 opacity-60" title={t('instances')}><Icon name="stack" />{a.instanceCount}</span>
                 {secure && <span className="opacity-60" title="HTTPS"><Icon name="lock-simple" /></span>}
-                {!a.notExposed && a.defaultDomain && !!a.deployedVersion && !picking && (
+                {!a.notExposed && domain && !!a.deployedVersion && !picking && (
                     <a className="relative z-[2] ml-auto flex items-center gap-1 text-primary hover:underline" target="_blank" rel="noreferrer"
-                        href={`${secure ? 'https' : 'http'}://${a.defaultDomain}`}><Icon name="arrow-square-out" />{t('Open')}</a>
+                        href={url}><Icon name="arrow-square-out" />{t('Open')}</a>
                 )}
             </div>
         </li>
