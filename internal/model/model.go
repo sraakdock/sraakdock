@@ -9,6 +9,8 @@ type KeyValue struct {
 	Key    string `json:"key"`
 	Value  string `json:"value"`
 	Secret bool   `json:"secret,omitempty"`
+	// Unset marks a secret without a value in responses; it is not stored.
+	Unset bool `json:"unset,omitempty"`
 }
 
 type Volume struct {
@@ -79,8 +81,12 @@ type App struct {
 	ServiceOverride   string         `json:"serviceOverride"`
 	DeployToken       string         `json:"deployToken"`
 	Git               *GitRepo       `json:"git,omitempty"`
-	DeployedVersion   int            `json:"deployedVersion"`
-	CreatedAt         time.Time      `json:"createdAt"`
+	// Command replaces the image's default arguments, as in a compose file.
+	Command []string `json:"command,omitempty"`
+	// Dockerfile is the file built in a repository; empty for "Dockerfile".
+	Dockerfile      string    `json:"dockerfile,omitempty"`
+	DeployedVersion int       `json:"deployedVersion"`
+	CreatedAt       time.Time `json:"createdAt"`
 }
 
 type Project struct {

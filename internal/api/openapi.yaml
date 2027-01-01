@@ -63,6 +63,12 @@ paths:
     post: { summary: "Start connecting, {organization}", responses: { "200": { description: OK, content: { application/json: { schema: { $ref: "#/components/schemas/GitHubManifest" } } } } } }
   /api/v1/github/repos:
     get: { summary: Repositories the app can read, responses: { "200": { description: OK, content: { application/json: { schema: { type: array, items: { $ref: "#/components/schemas/GitHubRepo" } } } } } } }
+  /api/v1/stacks/preview:
+    get: { summary: "What ?repo&branch's sd.yaml would create", responses: { "200": { description: OK, content: { application/json: { schema: { $ref: "#/components/schemas/StackPreview" } } } } } }
+  /api/v1/stacks:
+    post: { summary: Import a stack in the background, requestBody: { content: { application/json: { schema: { $ref: "#/components/schemas/ImportRequest" } } } }, responses: { "200": { description: OK, content: { application/json: { schema: { $ref: "#/components/schemas/ImportStatus" } } } } } }
+  /api/v1/stacks/imports/{id}:
+    get: { summary: Progress of an import, parameters: [{ name: id, in: path, required: true, schema: { type: string } }], responses: { "200": { description: OK, content: { application/json: { schema: { $ref: "#/components/schemas/ImportStatus" } } } } } }
   /api/v1/github/callback:
     get: { summary: "GitHub returns here with ?code&state", security: [], responses: { "302": { description: Redirect } } }
   /api/v1/github/webhook:
@@ -163,11 +169,31 @@ components:
                   type: object
                   required: [name, owner]
                   properties: { name: { type: string }, owner: { type: string }, number: { type: integer } }
-    KeyValue: { type: object, required: [key, value], properties: { key: { type: string }, value: { type: string, description: "Always empty in responses for a secret; send empty to keep it" }, secret: { type: boolean } } }
+    KeyValue: { type: object, required: [key, value], properties: { key: { type: string }, value: { type: string, description: "Always empty in responses for a secret; send empty to keep it" }, secret: { type: boolean }, unset: { type: boolean } } }
     Volume: { type: object, required: [containerPath], properties: { containerPath: { type: string }, volumeName: { type: string }, hostPath: { type: string }, readOnly: { type: boolean } } }
     Port: { type: object, required: [containerPort, hostPort], properties: { containerPort: { type: integer }, hostPort: { type: integer }, protocol: { type: string }, publishMode: { type: string } } }
     Release: { type: object, required: [commit, date], properties: { commit: { type: string }, date: { type: string } } }
     Update: { type: object, required: [current, latest, available], properties: { current: { $ref: "#/components/schemas/Release" }, latest: { $ref: "#/components/schemas/Release" }, available: { type: boolean } } }
+    StackPreview:
+      type: object
+      required: [name, description, services, databases, inputs]
+      properties:
+        name: { type: string }
+        description: { type: string }
+        services: { type: array, items: { type: object, required: [name, source, built, port, public], properties: { name: { type: string }, source: { type: string }, built: { type: boolean }, port: { type: integer }, public: { type: string } } } }
+        databases: { type: array, items: { type: object, required: [name, type, version, roles, superuser, existing], properties: { name: { type: string }, type: { type: string }, version: { type: string }, roles: { type: array, items: { type: string } }, superuser: { type: boolean }, existing: { type: array, items: { type: string } } } } }
+        inputs: { type: array, items: { type: object, required: [name, required, default, secret], properties: { name: { type: string }, required: { type: boolean }, default: { type: string }, secret: { type: boolean } } } }
+    ImportRequest:
+      type: object
+      required: [repo, branch, prefix, databases, inputs, public]
+      properties:
+        repo: { type: string }
+        branch: { type: string }
+        prefix: { type: string }
+        databases: { type: object, additionalProperties: { type: object, required: [server, allowSuperuser], properties: { server: { type: string }, allowSuperuser: { type: boolean } } } }
+        inputs: { type: object, additionalProperties: { type: string } }
+        public: { type: object, additionalProperties: { type: boolean } }
+    ImportStatus: { type: object, required: [id, log, done, error, apps], properties: { id: { type: string }, log: { type: array, items: { type: string } }, done: { type: boolean }, error: { type: string }, apps: { type: array, items: { type: object, required: [name, missing], properties: { name: { type: string }, missing: { type: array, items: { type: string } } } } } } }
     Domain: { type: object, required: [domain, ssl], properties: { domain: { type: string }, ssl: { type: boolean }, dynamic: { type: boolean } } }
     DynamicDomains: { type: object, required: [enabled, path, interval], properties: { enabled: { type: boolean }, path: { type: string }, interval: { type: string, description: "60s, 10m, 1h or 1d" } } }
     DynamicStatus: { type: object, required: [lastFetch, error, domains], properties: { lastFetch: { type: string }, error: { type: string }, domains: { type: array, items: { type: object, required: [domain, ssl, error], properties: { domain: { type: string }, ssl: { type: boolean }, error: { type: string } } } } } }

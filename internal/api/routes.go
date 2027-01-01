@@ -58,6 +58,11 @@ func (s *Server) view(set model.Settings, a *model.App) (appView, error) {
 	shown.EnvVars = slices.Clone(a.EnvVars)
 	for i := range shown.EnvVars {
 		if shown.EnvVars[i].Secret {
+			value, err := s.core.Box.Open(shown.EnvVars[i].Value)
+			if err != nil {
+				return appView{}, err
+			}
+			shown.EnvVars[i].Unset = value == ""
 			shown.EnvVars[i].Value = ""
 		}
 	}
@@ -139,6 +144,19 @@ func (s *Server) routes() []route {
 
 		{"GET /api/v1/github", sessionAuth, func(http.ResponseWriter, *http.Request) (any, error) {
 			return c.GitHubStatus()
+		}},
+		{"GET /api/v1/stacks/preview", sessionAuth, func(_ http.ResponseWriter, r *http.Request) (any, error) {
+			return c.PreviewStack(r.Context(), r.URL.Query().Get("repo"), r.URL.Query().Get("branch"))
+		}},
+		{"POST /api/v1/stacks", sessionAuth, func(w http.ResponseWriter, r *http.Request) (any, error) {
+			q, err := decode[core.ImportRequest](w, r)
+			if err != nil {
+				return nil, err
+			}
+			return c.ImportStack(r.Context(), q)
+		}},
+		{"GET /api/v1/stacks/imports/{id}", sessionAuth, func(_ http.ResponseWriter, r *http.Request) (any, error) {
+			return c.ImportStatus(r.PathValue("id"))
 		}},
 		{"GET /api/v1/github/repos", sessionAuth, func(_ http.ResponseWriter, r *http.Request) (any, error) {
 			return c.GitHubRepos(r.Context())

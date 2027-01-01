@@ -49,7 +49,7 @@ export default function Config({ app, draft }: { app: App; draft: Draft }) {
                             <>
                                 <Input placeholder="KEY" value={e.key} onChange={(x) => patch({ key: x.target.value })} />
                                 <Input type={e.secret ? 'password' : 'text'} autoComplete={e.secret ? 'new-password' : 'off'}
-                                    placeholder={saved ? t('unchanged') : t('value')} value={e.value} onChange={(x) => patch({ value: x.target.value })} />
+                                    placeholder={saved ? (app.envVars.some((x) => x.unset && x.key === e.key) ? t('not set') : t('unchanged')) : t('value')} value={e.value} onChange={(x) => patch({ value: x.target.value })} />
                                 <Check label={t('Secret')} checked={!!e.secret} disabled={saved} onChange={(secret) => patch({ secret })} />
                             </>
                         )

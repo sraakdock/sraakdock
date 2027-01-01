@@ -226,7 +226,11 @@ func (c *Core) build(ctx context.Context, b *model.Build, log buildLog) error {
 		return err
 	}
 
-	full, err := within(work, "Dockerfile")
+	dockerfile := "Dockerfile"
+	if src.Type == model.SourceGit {
+		dockerfile = or(a.Dockerfile, dockerfile)
+	}
+	full, err := within(work, dockerfile)
 	if err != nil {
 		return err
 	}

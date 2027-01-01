@@ -347,6 +347,8 @@ func (c *Core) ServiceSpec(a *model.App, image, gitHash string) (swarm.ServiceSp
 	cs := &swarm.ContainerSpec{Image: image, Labels: map[string]string{config.LabelApp: a.Name}}
 	if a.DeployedVersion == 0 {
 		cs.Command = []string{"/bin/sh", "-c", `echo '<h1>Waiting for the first deployment</h1>' > /usr/share/nginx/html/index.html; exec nginx -g 'daemon off;'`}
+	} else {
+		cs.Args = a.Command
 	}
 	env, err := c.envList(a)
 	if err != nil {

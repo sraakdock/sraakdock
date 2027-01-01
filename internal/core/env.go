@@ -20,6 +20,7 @@ func (c *Core) sealEnv(old, next []model.KeyValue) ([]model.KeyValue, error) {
 		case e.Secret:
 			e.Value = c.Box.Seal(e.Value)
 		}
+		e.Unset = false
 		out = append(out, e)
 	}
 	return out, nil

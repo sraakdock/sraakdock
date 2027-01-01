@@ -3,6 +3,7 @@ import { useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import { Link } from 'react-router-dom'
 import { api, type App, type Project, mainAddress } from '../api'
+import ImportStack from './ImportStack'
 import { Alert, Button, Check, Field, Icon, Input, Modal, Select, Status, useAction } from '../ui'
 
 /** Projects in tree order with their full path as the label. */
@@ -249,16 +250,25 @@ function CreateApp({ projectId: initial, projects, onClose }: { projectId: strin
     const [name, setName] = useState('')
     const [projectId, setProjectId] = useState(initial)
     const create = useAction(() => api('POST', '/apps', { name, projectId }), onClose)
+    const [fromGitHub, setFromGitHub] = useState(false)
     return (
         <Modal icon="plus-circle" title={t('Create app')} onClose={onClose}>
-            <form className="space-y-3" onSubmit={(e) => { e.preventDefault(); create.run() }}>
+            <div role="tablist" className="tabs tabs-box">
+                {[[false, t('Empty app'), 'cube'], [true, t('Import from GitHub'), 'github-logo']].map(([value, label, icon]) => (
+                    <button key={String(value)} type="button" role="tab" aria-selected={fromGitHub === value}
+                        className={`tab flex-1 gap-1.5 ${fromGitHub === value ? 'tab-active' : ''}`} onClick={() => setFromGitHub(value as boolean)}>
+                        <Icon name={icon as string} />{label as string}
+                    </button>
+                ))}
+            </div>
+            {fromGitHub ? <ImportStack onClose={onClose} /> : <form className="space-y-3" onSubmit={(e) => { e.preventDefault(); create.run() }}>
                 <Field label={t('Name')} hint={t('Lower case letters, digits and hyphens. It becomes the subdomain.')}>
                     <Input autoFocus value={name} onChange={(e) => setName(e.target.value)} placeholder="my-app" />
                 </Field>
                 <Field label={t('Project')}><ProjectSelect value={projectId} onChange={setProjectId} projects={projects} /></Field>
                 <Button type="submit" icon="plus" className="w-full" disabled={!name || create.busy}>{t('Create')}</Button>
                 <Status action={create} />
-            </form>
+            </form>}
         </Modal>
     )
 }

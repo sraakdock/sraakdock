@@ -120,6 +120,46 @@ choose. In an app's Deployment tab, pick a repository and branch; every push to
 that branch builds and deploys it. Changing the dashboard domain breaks the
 connection: disconnect, delete the app on GitHub and connect again.
 
+## Import a stack
+
+**Create app > Import from GitHub** reads `sd.yaml` at the root of a connected
+repository and creates its databases and one app per service.
+
+```yaml
+version: 1
+name: demo                      # the default prefix
+builds:
+  app: { dockerfile: Dockerfile }
+databases:
+  db: { type: postgres, version: "16" }   # or redis; a new or existing server
+secrets:
+  session: {}                   # generated; { type: ed25519 } gives .seed and .public
+inputs:
+  SMTP_HOST: { required: true } # asked for; also: default, secret
+services:
+  web:
+    build: app                  # or image: nginx:alpine
+    command: [web]              # arguments, as in compose
+    port: 8080
+    public: true                # or false (the default), or optional
+    env:
+      DATABASE_URL: ${db.url}
+      PUBLIC_URL: ${web.publicUrl}
+      SESSION_KEY: ${secrets.session}
+      SMTP_HOST: ${inputs.SMTP_HOST}
+    volumes: { data: /data }
+```
+
+- References: `${service.url}`, `.host`, `.publicUrl`; `${db.url}`, `.host`.
+  Write `$$` for a dollar sign.
+- A PostgreSQL database can have several logins, each able to create schemas:
+  `database: demo`, `roles: { api: {}, admin: { memberOf: [api] } }`, used as
+  `${db.url.api}`. A role may set `createRole` or `superuser`; a superuser on an
+  existing server has to be allowed in the dashboard.
+- Services missing a required input are created but not deployed.
+- The apps are ordinary apps afterwards, and those that are built redeploy on
+  each push. Later changes to `sd.yaml` are not applied.
+
 ## Dynamic domains
 
 For apps that serve their customers' domains. On the app's **HTTP** tab, enable

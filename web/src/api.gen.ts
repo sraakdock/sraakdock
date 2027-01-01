@@ -1464,6 +1464,120 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/stacks/preview": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** What ?repo&branch's sd.yaml would create */
+        get: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["StackPreview"];
+                    };
+                };
+            };
+        };
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/stacks": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Import a stack in the background */
+        post: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody?: {
+                content: {
+                    "application/json": components["schemas"]["ImportRequest"];
+                };
+            };
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["ImportStatus"];
+                    };
+                };
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/stacks/imports/{id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Progress of an import */
+        get: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    id: string;
+                };
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["ImportStatus"];
+                    };
+                };
+            };
+        };
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/github/callback": {
         parameters: {
             query?: never;
@@ -2759,6 +2873,7 @@ export interface components {
             /** @description Always empty in responses for a secret; send empty to keep it */
             value: string;
             secret?: boolean;
+            unset?: boolean;
         };
         Volume: {
             containerPath: string;
@@ -2780,6 +2895,58 @@ export interface components {
             current: components["schemas"]["Release"];
             latest: components["schemas"]["Release"];
             available: boolean;
+        };
+        StackPreview: {
+            name: string;
+            description: string;
+            services: {
+                name: string;
+                source: string;
+                built: boolean;
+                port: number;
+                public: string;
+            }[];
+            databases: {
+                name: string;
+                type: string;
+                version: string;
+                roles: string[];
+                superuser: boolean;
+                existing: string[];
+            }[];
+            inputs: {
+                name: string;
+                required: boolean;
+                default: string;
+                secret: boolean;
+            }[];
+        };
+        ImportRequest: {
+            repo: string;
+            branch: string;
+            prefix: string;
+            databases: {
+                [key: string]: {
+                    server: string;
+                    allowSuperuser: boolean;
+                };
+            };
+            inputs: {
+                [key: string]: string;
+            };
+            public: {
+                [key: string]: boolean;
+            };
+        };
+        ImportStatus: {
+            id: string;
+            log: string[];
+            done: boolean;
+            error: string;
+            apps: {
+                name: string;
+                missing: string[];
+            }[];
         };
         Domain: {
             domain: string;

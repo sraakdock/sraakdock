@@ -48,6 +48,10 @@ type Core struct {
 	githubState      string
 	githubStateUntil time.Time
 
+	importMu  sync.Mutex
+	imports   map[string]*ImportStatus
+	importing bool
+
 	// mu guards every change to apps, projects, registries and domains.
 	// It is held only for the change itself, never for a build.
 	mu      sync.Mutex
