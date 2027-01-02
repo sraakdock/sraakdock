@@ -156,17 +156,19 @@ export function Status({ action, done }: { action: { busy: boolean; ok: boolean;
 }
 
 /** An editable list of rows. */
-export function Rows<T>({ items, onChange, blank, render, add }: {
+export function Rows<T>({ items, onChange, blank, render, add, hidden }: {
     items: T[]
     onChange: (items: T[]) => void
     blank: T
     add: string
     render: (item: T, set: (patch: Partial<T>) => void) => ReactNode
+    /** Leaves an item out of view without removing it. */
+    hidden?: (item: T) => boolean
 }) {
     const { t } = useTranslation()
     return (
         <div className="space-y-2">
-            {items.map((item, i) => (
+            {items.map((item, i) => !hidden?.(item) && (
                 <div key={i} className="flex flex-wrap items-center gap-2 sm:flex-nowrap">
                     {render(item, (patch) => onChange(items.map((x, j) => (j === i ? { ...x, ...patch } : x))))}
                     <Button kind="ghost" icon="trash" onClick={() => onChange(items.filter((_, j) => j !== i))}>{t('Remove')}</Button>

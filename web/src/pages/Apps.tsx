@@ -126,7 +126,7 @@ export default function Apps() {
 }
 
 /** The apps of a project and of everything inside it. */
-function inside(id: string, projects: Project[], apps: App[]): App[] {
+export function inside(id: string, projects: Project[], apps: App[]): App[] {
     return [...apps.filter((a) => a.projectId === id), ...projects.filter((p) => p.parentId === id).flatMap((p) => inside(p.id, projects, apps))]
 }
 
@@ -166,6 +166,7 @@ function Folder({ project, projects, apps, searching, actions }: { project: Proj
                     <div tabIndex={0} role="button" className="btn btn-ghost btn-sm" aria-label={t('Project actions')}><Icon name="dots-three" className="text-lg" /></div>
                     <ul tabIndex={0} className="dropdown-content menu z-20 w-52 rounded-box border border-base-300 bg-base-100 p-1 shadow-xl"
                         onClick={() => (document.activeElement as HTMLElement | null)?.blur()}>
+                        <li><Link to={`/projects/${project.id}/env`}><Icon name="brackets-curly" />{t('Variables')}</Link></li>
                         <li><button type="button" onClick={() => actions.open({ kind: 'app', projectId: project.id })}><Icon name="plus" />{t('Create app here')}</button></li>
                         <li><button type="button" onClick={() => actions.open({ kind: 'project', project: { parentId: project.id } })}><Icon name="folder-plus" />{t('New project inside')}</button></li>
                         <li><button type="button" onClick={() => actions.open({ kind: 'project', project })}><Icon name="pencil-simple" />{t('Rename')}</button></li>

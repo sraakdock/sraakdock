@@ -11,7 +11,7 @@ import Monitor from './app/Monitor'
 
 export type Draft = { value: AppUpdate; set: (patch: Partial<AppUpdate>) => void; reset: () => void }
 
-function toDraft(a: App): AppUpdate {
+export function toDraft(a: App): AppUpdate {
     return {
         projectId: a.projectId, description: a.description, tags: a.tags, instanceCount: a.instanceCount,
         notExposed: a.notExposed, containerHttpPort: a.containerHttpPort, websocket: a.websocket, cors: a.cors,

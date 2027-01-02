@@ -8,6 +8,7 @@ import './i18n'
 import '@phosphor-icons/web/regular'
 import './index.css'
 import Account from './pages/Account'
+import ProjectEnv from './pages/ProjectEnv'
 import AppPage from './pages/AppPage'
 import Apps from './pages/Apps'
 import Cluster from './pages/Cluster'
@@ -91,6 +92,7 @@ function Shell() {
                 <Routes>
                     <Route path="/" element={<Apps />} />
                     <Route path="/apps/:name" element={<AppPage />} />
+                    <Route path="/projects/:id/env" element={<ProjectEnv />} />
                     <Route path="/databases" element={<DatabasesPage />} />
                     <Route path="/databases/:name" element={<DatabaseServerPage />} />
                     <Route path="/cluster" element={<Cluster />} />

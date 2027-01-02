@@ -4,6 +4,7 @@ import { api, type App, type Node } from '../../api'
 import { Card, Check, Field, Rows, Input, Select, TextArea } from '../../ui'
 import type { Draft } from '../AppPage'
 import { projectPaths, useProjects } from '../Apps'
+import EnvRows from './EnvRows'
 
 export default function Config({ app, draft }: { app: App; draft: Draft }) {
     const { t } = useTranslation()
@@ -41,19 +42,7 @@ export default function Config({ app, draft }: { app: App; draft: Draft }) {
             </Card>
 
             <Card icon="brackets-curly" title={t('Environment variables')}>
-                <Rows items={v.envVars} onChange={(envVars) => set({ envVars })} blank={{ key: '', value: '', secret: false }} add={t('Add variable')}
-                    render={(e, patch) => {
-                        // A saved secret can be replaced but not read or turned back into a plain variable.
-                        const saved = !!e.secret && app.envVars.some((x) => x.secret && x.key === e.key)
-                        return (
-                            <>
-                                <Input placeholder="KEY" value={e.key} onChange={(x) => patch({ key: x.target.value })} />
-                                <Input type={e.secret ? 'password' : 'text'} autoComplete={e.secret ? 'new-password' : 'off'}
-                                    placeholder={saved ? (app.envVars.some((x) => x.unset && x.key === e.key) ? t('not set') : t('unchanged')) : t('value')} value={e.value} onChange={(x) => patch({ value: x.target.value })} />
-                                <Check label={t('Secret')} checked={!!e.secret} disabled={saved} onChange={(secret) => patch({ secret })} />
-                            </>
-                        )
-                    }} />
+                <EnvRows saved={app.envVars} items={v.envVars} onChange={(envVars) => set({ envVars })} />
                 <div className="divider my-0" />
                 <Check label={t('Use env in build')} checked={v.envInBuild} onChange={(envInBuild) => set({ envInBuild })} />
             </Card>
